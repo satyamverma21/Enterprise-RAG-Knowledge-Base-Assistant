@@ -81,8 +81,9 @@ def test_serves_upload_ui():
 
     assert response.status_code == 200
     assert response.headers["content-type"].startswith("text/html")
-    assert "Document Ingestion" in response.text
-    assert "Chunk document" in response.text
+    assert "Knowledge Base" in response.text
+    assert "Indexed documents" in response.text
+    assert "Pipeline sandbox" in response.text
     assert 'role="tab"' in response.text
 
 

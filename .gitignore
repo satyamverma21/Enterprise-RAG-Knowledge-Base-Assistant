@@ -5,3 +5,4 @@ __pycache__
 roadmap.md
 commands.txt
 experiments.ipynb
+.env

@@ -52,3 +52,35 @@ class EmbeddedDocument(BaseModel):
     dimension: int
     normalized: bool
     chunks: list[EmbeddedChunk]
+
+
+class IndexedDocument(BaseModel):
+    document_id: str
+    filename: str
+    created_at: str
+
+
+class SearchResult(BaseModel):
+    score: float
+    chunk: EmbeddedChunk
+
+
+class SearchResponse(BaseModel):
+    results: list[SearchResult]
+
+
+class ChatRequest(BaseModel):
+    question: str = Field(..., min_length=1)
+    limit: int = Field(5, ge=1, le=20)
+    rerank: bool = True
+
+
+class ChatResponse(BaseModel):
+    answer: str
+    sources: list[SearchResult]
+
+
+class Conversation(BaseModel):
+    question: str
+    answer: str
+    created_at: str

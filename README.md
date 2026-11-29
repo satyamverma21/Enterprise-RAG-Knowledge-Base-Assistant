@@ -15,11 +15,9 @@ uv sync
 
 ## Run
 
-```bash
-uv run uvicorn app.main:app --reload
-```
+Copy `.env.example` to `.env`, set `GEMINI_API_KEY`, then run the command above. The application loads `.env` automatically; `--env-file .env` is also supported.
 
-Open <http://127.0.0.1:8000/> for the upload UI. API documentation is available at <http://127.0.0.1:8000/docs>.
+Open <http://127.0.0.1:8000/> for the single-page UI. API documentation is available at <http://127.0.0.1:8000/docs>.
 
 ## API
 
@@ -31,6 +29,10 @@ All document endpoints accept a multipart `file` upload. Supported formats are `
 | `POST /documents/extract` | Extract page-level text and metadata |
 | `POST /documents/chunk` | Extract and split text into chunks |
 | `POST /documents/embed` | Extract, chunk, and generate embeddings |
+| `POST /documents/index` | Extract, chunk, embed, and add a document to Qdrant |
+| `GET /documents/search?query=...` | Search indexed chunks by cosine similarity |
+| `DELETE /documents/{document_id}` | Remove an indexed document |
+| `POST /chat` | Retrieve indexed evidence and generate a grounded Gemini answer |
 
 Chunk and embedding endpoints accept these form fields:
 
@@ -61,4 +63,6 @@ app/
 tests/                API and processing tests
 ```
 
-Vector storage, retrieval, and question answering are planned in `roadmap.md` but are not implemented yet.
+Qdrant is used for persistent vector storage and PostgreSQL is supported for application metadata. Without `DATABASE_URL`, the app uses the local SQLite database at `data/app.db`. Add `GEMINI_API_KEY` from Google AI Studio for chat.
+
+Retrieval combines dense cosine search, BM25 lexical search, and an optional MS MARCO cross-encoder reranker. The API falls back to hybrid scores if the reranker model cannot be downloaded.

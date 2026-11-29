@@ -1,536 +1,465 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Document Ingestion · Enterprise RAG</title>
-<style>
-  :root {
-    --bg: #f5f7fa;
-    --card: #ffffff;
-    --text: #172033;
-    --muted: #65718a;
-    --line: #dce2ec;
-    --accent: #2f6fed;
-    --accent-soft: #eaf1ff;
-    --danger: #b3261e;
-    --danger-soft: #fdecea;
-    --ok: #1e7a46;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--bg);
-    color: var(--text);
-    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
-  }
-  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 72px; }
-  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
-  header p { margin: 6px 0 0; color: var(--muted); }
-  .card {
-    background: var(--card);
-    border: 1px solid var(--line);
-    border-radius: 14px;
-    padding: 24px;
-    margin-top: 24px;
-  }
-  .drop {
-    border: 2px dashed var(--line);
-    border-radius: 12px;
-    padding: 40px 20px;
-    text-align: center;
-    cursor: pointer;
-    transition: border-color .15s, background .15s;
-  }
-  .drop:hover, .drop:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
-  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
-  .drop strong { display: block; font-size: 17px; }
-  .drop span { color: var(--muted); font-size: 14px; }
-  .drop svg { width: 34px; height: 34px; stroke: var(--accent); fill: none; stroke-width: 1.6; margin-bottom: 8px; }
-  .status { margin: 16px 2px 0; font-size: 14px; color: var(--muted); min-height: 22px; }
-  .status[data-kind="error"] { color: var(--danger); background: var(--danger-soft); border-radius: 8px; padding: 10px 12px; }
-  .status[data-kind="ok"] { color: var(--ok); }
-  .status[data-kind="busy"]::before {
-    content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px;
-    border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
-    animation: spin .7s linear infinite; vertical-align: -1px;
-  }
-  @keyframes spin { to { transform: rotate(360deg); } }
-  .doc-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
-  .doc-head h2 { margin: 0; font-size: 19px; word-break: break-all; }
-  .pill {
-    font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
-    background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 999px;
-  }
-  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 0; }
-  .meta div { background: var(--bg); border-radius: 10px; padding: 10px 14px; }
-  .meta dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .meta dd { margin: 3px 0 0; font-weight: 600; font-size: 14px; word-break: break-all; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
-  button {
-    font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px;
-    border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
-  }
-  button:hover { border-color: var(--accent); color: var(--accent); }
-  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-  .primary:hover { background: var(--accent); color: #fff; border-color: var(--accent); filter: brightness(.94); }
-  .chunk-controls {
-    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
-    margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line);
-  }
-  .chunk-controls label {
-    display: grid; gap: 4px; font-size: 11px; color: var(--muted);
-    text-transform: uppercase; letter-spacing: .05em;
-  }
-  .chunk-controls input, .chunk-controls select {
-    font: inherit; font-size: 14px; width: 110px; padding: 7px 10px;
-    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text);
-  }
-  .chunk-controls select { width: auto; max-width: 260px; }
-  .chunk-status { font-size: 13px; color: var(--muted); padding-bottom: 9px; }
-  .chunk-status[data-kind="error"] { color: var(--danger); }
-  .chunk-status[data-kind="ok"] { color: var(--ok); }
-  .tabs { display: flex; gap: 4px; margin-top: 22px; border-bottom: 1px solid var(--line); }
-  .tabs button {
-    border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0;
-    background: none; color: var(--muted); font-weight: 600; padding: 9px 14px; margin-bottom: -1px;
-  }
-  .tabs button:hover { color: var(--accent); background: var(--accent-soft); }
-  .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: none; }
-  .count {
-    display: inline-block; min-width: 22px; margin-left: 4px; padding: 1px 7px;
-    font-size: 12px; font-weight: 600; text-align: center;
-    background: var(--bg); color: var(--muted); border-radius: 999px;
-  }
-  .tabs button[aria-selected="true"] .count { background: var(--accent-soft); color: var(--accent); }
-  .panel { max-height: 62vh; overflow: auto; padding: 16px 4px 2px; }
-  .pages { display: grid; gap: 10px; }
-  .page { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
-  .page summary {
-    display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
-    list-style: none; background: var(--bg);
-  }
-  .page summary::-webkit-details-marker { display: none; }
-  .page summary::before {
-    content: "▸"; color: var(--muted); font-size: 11px; transition: transform .15s;
-  }
-  .page[open] summary::before { transform: rotate(90deg); }
-  .page summary .size { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 12px; }
-  .page[open] summary { border-bottom: 1px solid var(--line); }
-  .page h3 {
-    margin: 0; padding: 8px 14px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase;
-    color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line);
-  }
-  .page pre {
-    margin: 0; padding: 14px; white-space: pre-wrap; word-wrap: break-word;
-    font: 14px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
-  }
-  .empty { margin: 4px 0; padding: 24px 16px; text-align: center; color: var(--muted); font-size: 14px; }
-  [hidden] { display: none !important; }
-</style>
-</head>
-<body>
-<div class="wrap">
-  <header>
-    <h1>Document Ingestion</h1>
-    <p>Upload a PDF or DOCX to extract page-aware text, split it into overlapping chunks, and turn every chunk into a vector.</p>
-  </header>
-
-  <main>
-    <section class="card">
-      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose a PDF or DOCX file">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
-        <strong>Drop a document here</strong>
-        <span>or click to browse · PDF, DOCX · max 20 MB</span>
-      </div>
-      <input type="file" id="file" accept=".pdf,.docx" hidden>
-      <p class="status" id="status" role="status" aria-live="polite"></p>
-    </section>
-
-    <section class="card" id="result" hidden>
-      <div class="doc-head">
-        <h2 id="doc-name"></h2>
-        <span class="pill" id="doc-type"></span>
-      </div>
-
-      <dl class="meta">
-        <div><dt>Pages</dt><dd id="page-count"></dd></div>
-        <div><dt>Characters</dt><dd id="char-count"></dd></div>
-        <div><dt>Document ID</dt><dd id="doc-id"></dd></div>
-      </dl>
-
-      <div class="toolbar">
-        <button type="button" id="copy-id">Copy ID</button>
-        <button type="button" id="download">Download JSON</button>
-        <button type="button" id="clear">Clear</button>
-      </div>
-
-      <div class="chunk-controls">
-        <label>Chunk size (chars)<input type="number" id="chunk-size" value="1000" min="1" step="50"></label>
-        <label>Overlap (chars)<input type="number" id="chunk-overlap" value="200" min="0" step="10"></label>
-        <button type="button" class="primary" id="run-chunk">Chunk document</button>
-        <span class="chunk-status" id="chunk-status" role="status" aria-live="polite"></span>
-      </div>
-
-      <div class="chunk-controls">
-        <label>Embedding model
-          <select id="embed-model">
-            <option value="sentence-transformers/all-MiniLM-L6-v2">all-MiniLM-L6-v2 · 384 dims</option>
-            <option value="BAAI/bge-small-en-v1.5">bge-small-en-v1.5 · 384 dims</option>
-            <option value="sentence-transformers/all-mpnet-base-v2">all-mpnet-base-v2 · 768 dims</option>
-          </select>
-        </label>
-        <label>Batch size<input type="number" id="embed-batch" value="32" min="1" step="8"></label>
-        <button type="button" id="run-embed">Embed chunks</button>
-        <span class="chunk-status" id="embed-status" role="status" aria-live="polite"></span>
-      </div>
-
-      <div class="tabs" role="tablist" aria-label="Document views">
-        <button type="button" role="tab" id="tab-pages" aria-controls="panel-pages" aria-selected="true">
-          Pages <span class="count" id="pages-count">0</span>
-        </button>
-        <button type="button" role="tab" id="tab-chunks" aria-controls="panel-chunks" aria-selected="false">
-          Chunks <span class="count" id="chunks-count">0</span>
-        </button>
-        <button type="button" role="tab" id="tab-embeddings" aria-controls="panel-embeddings" aria-selected="false">
-          Embeddings <span class="count" id="embeddings-count">0</span>
-        </button>
-      </div>
-
-      <div class="panel" id="panel-pages" role="tabpanel" aria-labelledby="tab-pages">
-        <div class="pages" id="pages"></div>
-      </div>
-      <div class="panel" id="panel-chunks" role="tabpanel" aria-labelledby="tab-chunks" hidden>
-        <p class="empty" id="chunks-empty">No chunks yet. Set a size and overlap above, then press Chunk document.</p>
-        <div class="pages" id="chunks"></div>
-      </div>
-      <div class="panel" id="panel-embeddings" role="tabpanel" aria-labelledby="tab-embeddings" hidden>
-        <p class="empty" id="embeddings-empty">No embeddings yet. The chunk size and overlap above are reused, then press Embed chunks.</p>
-        <div class="pages" id="embeddings"></div>
-      </div>
-    </section>
-  </main>
-</div>
-
-<script>
-  const MAX_BYTES = 20 * 1024 * 1024;
-  const ACCEPTED = [".pdf", ".docx"];
-
-  const drop = document.getElementById("drop");
-  const input = document.getElementById("file");
-  const statusLine = document.getElementById("status");
-  const result = document.getElementById("result");
-  const pagesEl = document.getElementById("pages");
-  const chunksEl = document.getElementById("chunks");
-  const chunksEmpty = document.getElementById("chunks-empty");
-  const embeddingsEl = document.getElementById("embeddings");
-  const embeddingsEmpty = document.getElementById("embeddings-empty");
-  const chunkStatus = document.getElementById("chunk-status");
-  const embedStatus = document.getElementById("embed-status");
-  const tabs = {
-    pages: {
-      button: document.getElementById("tab-pages"),
-      panel: document.getElementById("panel-pages"),
-    },
-    chunks: {
-      button: document.getElementById("tab-chunks"),
-      panel: document.getElementById("panel-chunks"),
-    },
-    embeddings: {
-      button: document.getElementById("tab-embeddings"),
-      panel: document.getElementById("panel-embeddings"),
-    },
-  };
-  let current = null;
-  let lastFile = null;
-
-  function setStatus(message, kind) {
-    statusLine.textContent = message;
-    statusLine.dataset.kind = kind || "";
-  }
-
-  function switchTab(name) {
-    for (const [key, tab] of Object.entries(tabs)) {
-      const active = key === name;
-      tab.button.setAttribute("aria-selected", String(active));
-      tab.panel.hidden = !active;
-    }
-  }
-
-  function clearOutputs() {
-    chunksEl.replaceChildren();
-    embeddingsEl.replaceChildren();
-    chunksEmpty.hidden = false;
-    embeddingsEmpty.hidden = false;
-    document.getElementById("chunks-count").textContent = "0";
-    document.getElementById("embeddings-count").textContent = "0";
-    for (const line of [chunkStatus, embedStatus]) {
-      line.textContent = "";
-      line.dataset.kind = "";
-    }
-  }
-
-  function extension(name) {
-    const dot = name.lastIndexOf(".");
-    return dot < 0 ? "" : name.slice(dot).toLowerCase();
-  }
-
-  function fail(message) {
-    result.hidden = true;
-    lastFile = null;
-    setStatus(message, "error");
-  }
-
-  async function extract(file) {
-    if (!ACCEPTED.includes(extension(file.name))) {
-      return fail("Only PDF and DOCX files are supported.");
-    }
-    if (file.size > MAX_BYTES) {
-      return fail("File exceeds the 20 MB limit.");
-    }
-
-    result.hidden = true;
-    clearOutputs();
-    setStatus("Extracting " + file.name + "…", "busy");
-
-    const body = new FormData();
-    body.append("file", file);
-
-    try {
-      const response = await fetch("/documents/extract", { method: "POST", body });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error((data && data.detail) || "Upload failed (" + response.status + ")");
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Knowledge Base</title>
+    <style>
+      :root {
+        --bg: #f6f7fb;
+        --card: #fff;
+        --ink: #172033;
+        --muted: #68748a;
+        --line: #dfe4ee;
+        --blue: #316cf4;
+        --red: #b42318;
+        --green: #19724a;
       }
-      render(data, file);
-      setStatus("Extracted successfully.", "ok");
-    } catch (error) {
-      fail(error.message);
-    } finally {
-      input.value = "";
-    }
-  }
-
-  function render(data, file) {
-    current = data;
-    lastFile = file;
-    document.getElementById("doc-name").textContent = data.filename;
-    document.getElementById("doc-type").textContent = data.file_type;
-    document.getElementById("page-count").textContent = data.page_count.toLocaleString();
-    document.getElementById("char-count").textContent = data.char_count.toLocaleString();
-    document.getElementById("doc-id").textContent = data.document_id;
-    document.getElementById("pages-count").textContent = data.page_count.toLocaleString();
-
-    pagesEl.replaceChildren();
-    for (const page of data.pages) {
-      const details = document.createElement("details");
-      details.className = "page";
-      const summary = document.createElement("summary");
-      const label = document.createElement("span");
-      label.textContent = "Page " + page.page_number;
-      const size = document.createElement("span");
-      size.className = "size";
-      size.textContent = page.text.trim().length.toLocaleString() + " chars";
-      summary.append(label, size);
-      const text = document.createElement("pre");
-      text.textContent = page.text.trim() || "(no text on this page)";
-      details.append(summary, text);
-      pagesEl.append(details);
-    }
-
-    result.hidden = false;
-    switchTab("pages");
-    result.scrollIntoView({ behavior: "smooth", block: "start" });
-  }
-
-  drop.addEventListener("click", () => input.click());
-  drop.addEventListener("keydown", (event) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      input.click();
-    }
-  });
-
-  for (const type of ["dragenter", "dragover"]) {
-    drop.addEventListener(type, (event) => {
-      event.preventDefault();
-      drop.classList.add("over");
-    });
-  }
-  for (const type of ["dragleave", "drop"]) {
-    drop.addEventListener(type, (event) => {
-      event.preventDefault();
-      drop.classList.remove("over");
-    });
-  }
-  drop.addEventListener("drop", (event) => {
-    if (event.dataTransfer.files.length) extract(event.dataTransfer.files[0]);
-  });
-  input.addEventListener("change", () => {
-    if (input.files.length) extract(input.files[0]);
-  });
-
-  for (const [name, tab] of Object.entries(tabs)) {
-    tab.button.addEventListener("click", () => switchTab(name));
-  }
-
-  document.getElementById("run-chunk").addEventListener("click", async () => {
-    if (!lastFile) return;
-    const settings = readChunkSettings(chunkStatus);
-    if (!settings) return;
-
-    chunkStatus.textContent = "Chunking…";
-    chunkStatus.dataset.kind = "";
-    const body = new FormData();
-    body.append("file", lastFile);
-    body.append("chunk_size", settings.size);
-    body.append("overlap", settings.overlap);
-
-    try {
-      const response = await fetch("/documents/chunk", { method: "POST", body });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error((data && data.detail) || "Chunking failed (" + response.status + ")");
+      * {
+        box-sizing: border-box;
       }
-      renderChunks(data);
-    } catch (error) {
-      chunkStatus.textContent = error.message;
-      chunkStatus.dataset.kind = "error";
-    }
-  });
-
-  function readChunkSettings(line) {
-    const size = Number(document.getElementById("chunk-size").value);
-    const overlap = Number(document.getElementById("chunk-overlap").value);
-    if (!Number.isInteger(size) || size < 1 || !Number.isInteger(overlap) || overlap < 0 || overlap >= size) {
-      line.textContent = "Chunk size must be at least 1 and overlap must be smaller than it.";
-      line.dataset.kind = "error";
-      return null;
-    }
-    return { size, overlap };
-  }
-
-  function renderChunks(data) {
-    chunksEl.replaceChildren();
-    for (const chunk of data.chunks) {
-      const article = document.createElement("article");
-      article.className = "page";
-      const heading = document.createElement("h3");
-      heading.textContent = "Chunk " + (chunk.chunk_index + 1) + " · page " + chunk.page_number;
-      const text = document.createElement("pre");
-      text.textContent = chunk.text;
-      article.append(heading, text);
-      chunksEl.append(article);
-    }
-    chunksEmpty.hidden = data.chunks.length > 0;
-    document.getElementById("chunks-count").textContent = data.chunk_count.toLocaleString();
-    chunkStatus.textContent =
-      data.chunk_count + " chunks · size " + data.chunk_size + " · overlap " + data.overlap;
-    chunkStatus.dataset.kind = "ok";
-    switchTab("chunks");
-  }
-
-  document.getElementById("run-embed").addEventListener("click", async () => {
-    if (!lastFile) return;
-    const settings = readChunkSettings(embedStatus);
-    if (!settings) return;
-    const model = document.getElementById("embed-model").value;
-    const batch = Number(document.getElementById("embed-batch").value);
-    if (!Number.isInteger(batch) || batch < 1) {
-      embedStatus.textContent = "Batch size must be a whole number of at least 1.";
-      embedStatus.dataset.kind = "error";
-      return;
-    }
-
-    embedStatus.textContent = "Loading " + model + " and embedding…";
-    embedStatus.dataset.kind = "";
-    const body = new FormData();
-    body.append("file", lastFile);
-    body.append("chunk_size", settings.size);
-    body.append("overlap", settings.overlap);
-    body.append("model", model);
-    body.append("batch_size", batch);
-
-    try {
-      const response = await fetch("/documents/embed", { method: "POST", body });
-      const data = await response.json().catch(() => null);
-      if (!response.ok) {
-        throw new Error((data && data.detail) || "Embedding failed (" + response.status + ")");
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font:
+          15px/1.5 system-ui,
+          -apple-system,
+          "Segoe UI",
+          sans-serif;
       }
-      renderEmbeddings(data);
-    } catch (error) {
-      embedStatus.textContent = error.message;
-      embedStatus.dataset.kind = "error";
-    }
-  });
+      .shell {
+        max-width: 1100px;
+        margin: auto;
+        padding: 32px 20px 64px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin-top: 0;
+      }
+      h1 {
+        font-size: 30px;
+        margin-bottom: 4px;
+      }
+      h2 {
+        font-size: 19px;
+        margin-bottom: 4px;
+      }
+      .muted {
+        color: var(--muted);
+      }
+      .tabs {
+        display: flex;
+        gap: 4px;
+        border-bottom: 1px solid var(--line);
+        margin-bottom: 20px;
+      }
+      .tabs button {
+        border: 0;
+        border-bottom: 2px solid transparent;
+        background: none;
+        color: var(--muted);
+        font-weight: 700;
+        padding: 10px 16px;
+      }
+      .tabs button[aria-selected="true"] {
+        color: var(--blue);
+        border-bottom-color: var(--blue);
+      }
+      .panel {
+        display: grid;
+        gap: 18px;
+      }
+      .card {
+        background: var(--card);
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 22px;
+      }
+      .drop {
+        border: 2px dashed var(--line);
+        border-radius: 12px;
+        padding: 28px;
+        text-align: center;
+        cursor: pointer;
+      }
+      .drop:hover,
+      .drop.over {
+        border-color: var(--blue);
+        background: #eaf0ff;
+      }
+      .drop strong {
+        display: block;
+        font-size: 17px;
+      }
+      .drop span {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .button-row {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin-top: 16px;
+      }
+      button {
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        background: #fff;
+        color: var(--ink);
+        padding: 8px 13px;
+        cursor: pointer;
+      }
+      button:hover {
+        border-color: var(--blue);
+        color: var(--blue);
+      }
+      button:focus-visible {
+        outline: 2px solid var(--blue);
+        outline-offset: 2px;
+      }
+      .primary {
+        background: var(--blue);
+        border-color: var(--blue);
+        color: #fff;
+      }
+      .danger {
+        color: var(--red);
+      }
+      .status {
+        min-height: 22px;
+        margin: 14px 0 0;
+        color: var(--muted);
+      }
+      .status.error {
+        color: var(--red);
+        background: #fff0ee;
+        border-radius: 8px;
+        padding: 9px 11px;
+      }
+      .status.ok {
+        color: var(--green);
+      }
+      .docs {
+        display: grid;
+        gap: 10px;
+      }
+      .doc {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .doc-main {
+        min-width: 0;
+        flex: 1;
+      }
+      .doc-name {
+        font-weight: 700;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .doc-id {
+        color: var(--muted);
+        font:
+          12px ui-monospace,
+          monospace;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .badge {
+        font-size: 11px;
+        text-transform: uppercase;
+        color: var(--green);
+        background: #eaf8f0;
+        border-radius: 99px;
+        padding: 4px 8px;
+      }
+      .empty {
+        text-align: center;
+        color: var(--muted);
+        padding: 22px;
+      }
+      .sandbox-grid {
+        display: grid;
+        grid-template-columns: 260px 1fr;
+        gap: 18px;
+      }
+      .steps {
+        display: grid;
+        gap: 10px;
+      }
+      .step {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 14px;
+      }
+      .step[data-state="active"] {
+        border-color: var(--blue);
+        background: #eaf0ff;
+      }
+      .step[data-state="done"] {
+        border-color: #9bd2b5;
+      }
+      .step-title {
+        font-weight: 700;
+      }
+      .step-state {
+        float: right;
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .output,
+      .answer {
+        margin-top: 10px;
+        background: #f7f8fb;
+        border-radius: 8px;
+        padding: 10px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        font:
+          12px/1.5 ui-monospace,
+          monospace;
+        max-height: 260px;
+        overflow: auto;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        color: var(--muted);
+        font-size: 13px;
+      }
+      input {
+        font: inherit;
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        padding: 8px 10px;
+        color: var(--ink);
+      }
+      [hidden] {
+        display: none !important;
+      }
+      @media (max-width: 700px) {
+        .sandbox-grid {
+          grid-template-columns: 1fr;
+        }
+        .doc {
+          align-items: flex-start;
+          flex-wrap: wrap;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="shell">
+      <header>
+        <h1>Knowledge Base</h1>
+        <p class="muted">
+          Index documents, inspect how retrieval works, and ask questions over
+          your files.
+        </p>
+      </header>
+      <nav class="tabs" role="tablist">
+        <button
+          role="tab"
+          aria-selected="true"
+          aria-controls="documents-panel"
+          id="documents-tab"
+        >
+          Documents</button
+        ><button
+          role="tab"
+          aria-selected="false"
+          aria-controls="sandbox-panel"
+          id="sandbox-tab"
+        >
+          Sandbox
+        </button>
+      </nav>
+      <main>
+        <section id="documents-panel" class="panel" role="tabpanel">
+          <section class="card">
+            <h2>Add documents</h2>
+            <p class="muted">
+              Drop a PDF or DOCX here. It will be chunked, embedded, and indexed
+              automatically.
+            </p>
+            <div class="drop" id="drop" role="button" tabindex="0">
+              <strong>Drop a document here</strong
+              ><span>or click to browse · PDF, DOCX · max 20 MB</span>
+            </div>
+            <input id="file" type="file" accept=".pdf,.docx" hidden />
+            <p id="upload-status" class="status" role="status"></p>
+          </section>
+          <section class="card">
+            <h2>Indexed documents</h2>
+            <p class="muted">
+              Remove a document to delete its metadata and vectors.
+            </p>
+            <div id="documents" class="docs">
+              <p class="empty">Loading documents…</p>
+            </div>
+            <p id="list-status" class="status" role="status"></p>
+          </section>
+          <section class="card">
+            <h2>Ask your knowledge base</h2>
+            <label
+              >Question<input
+                id="question"
+                placeholder="What would you like to know?"
+            /></label>
+            <div class="button-row">
+              <button class="primary" id="ask">Ask</button>
+            </div>
+            <p id="chat-status" class="status" role="status"></p>
+            <div id="answer" class="answer" hidden></div>
+          </section>
+        </section>
+        <section id="sandbox-panel" class="panel" role="tabpanel" hidden>
+          <section class="card">
+            <h2>Pipeline sandbox</h2>
+            <p class="muted">
+              Choose a file from this session and run each stage manually.
+              Sandbox results do not change the document library.
+            </p>
+            <div class="button-row">
+              <button id="sandbox-file">Choose a sandbox file</button
+              ><span id="sandbox-name" class="muted">No file selected</span>
+            </div>
+            <p id="sandbox-status" class="status" role="status"></p>
+          </section>
+          <section class="card sandbox-grid">
+            <div class="steps" id="steps"></div>
+            <div>
+              <h2 id="step-heading">Select a file to begin</h2>
+              <p class="muted">
+                The sandbox shows the data passed between each RAG stage.
+              </p>
+              <div id="step-output" class="output">No output yet.</div>
+              <div class="button-row">
+                <button id="previous">Previous</button
+                ><button class="primary" id="next">Run next step</button>
+              </div>
+            </div>
+          </section>
+        </section>
+      </main>
+    </div>
+    <script>
+      const MAX=20*1024*1024,accepted=[".pdf",".docx"],$=id=>document.getElementById(id),ext=n=>n.slice(n.lastIndexOf(".")).toLowerCase();let sandboxFile=null,step=-1,data={};
+      function setStatus(el,text,kind=""){el.textContent=text;el.className="status "+kind}async function api(url,opt={}){const r=await fetch(url,opt),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||`Request failed (${r.status})`);return d}function tab(name){for(const n of ["documents","sandbox"]){const a=n===name;$(`${n}-tab`).setAttribute("aria-selected",a);$(`${n}-panel`).hidden=!a}}document.querySelectorAll("[role=tab]").forEach(b=>b.onclick=()=>tab(b.id.replace("-tab","")));
+      function renderDocs(items){const root=$("documents");root.replaceChildren();if(!items.length){root.innerHTML='<p class="empty">No indexed documents yet.</p>';return}for(const d of items){const row=document.createElement("article");row.className="doc";row.innerHTML='<div class="doc-main"><div class="doc-name"></div><div class="doc-id"></div></div><span class="badge">Indexed</span><button class="danger">Remove</button>';row.querySelector(".doc-name").textContent=d.filename;row.querySelector(".doc-id").textContent=d.document_id;row.querySelector("button").onclick=async()=>{if(!confirm(`Remove ${d.filename}? Its vectors will also be deleted.`))return;try{await api(`/documents/${encodeURIComponent(d.document_id)}`,{method:"DELETE"});row.remove();if(!$("documents").children.length)renderDocs([]);setStatus($("list-status"),`${d.filename} removed.` ,"ok")}catch(e){setStatus($("list-status"),e.message,"error")}};root.append(row)}}async function loadDocs(){try{renderDocs(await api("/documents"))}catch(e){setStatus($("list-status"),e.message,"error")}}
+      async function indexFile(file){if(!accepted.includes(ext(file.name)))return setStatus($("upload-status"),"Only PDF and DOCX files are supported.","error");if(file.size>MAX)return setStatus($("upload-status"),"File exceeds the 20 MB limit.","error");setStatus($("upload-status"),`Indexing ${file.name}…`);const body=new FormData();body.append("file",file);try{const d=await api("/documents/index",{method:"POST",body});setStatus($("upload-status"),`${d.filename} indexed (${d.chunk_count} chunks).`,"ok");await loadDocs()}catch(e){setStatus($("upload-status"),e.message,"error")}}
+      $("drop").onclick=()=>$("file").click();$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("file").click()};$("file").onchange=e=>e.target.files[0]&&indexFile(e.target.files[0]);["dragenter","dragover"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over")}));$("drop").ondragleave=()=>$("drop").classList.remove("over");$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("over");if(e.dataTransfer.files[0])indexFile(e.dataTransfer.files[0])};
+      const stages=["Extract document","Create chunks","Generate embeddings","Index document","Search chunks","Generate answer"];function renderSteps(){const r=$("steps");r.replaceChildren();stages.forEach((n,i)=>{const x=document.createElement("div");x.className="step";x.dataset.state=i<step?"done":i===step?"active":"";x.innerHTML='<span class="step-title"></span><span class="step-state"></span>';x.querySelector(".step-title").textContent=`${i+1}. ${n}`;x.querySelector(".step-state").textContent=i<step?"Done":i===step?"Running":"Pending";r.append(x)})}function show(v){$("step-output").textContent=typeof v==="string"?v:JSON.stringify(v,null,2)}function resetSandbox(){step=-1;data={};renderSteps();show("No output yet.");$("next").disabled=!sandboxFile}
+      $("sandbox-file").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.docx";i.onchange=()=>{sandboxFile=i.files[0];$("sandbox-name").textContent=sandboxFile.name;resetSandbox();setStatus($("sandbox-status"),"Ready to run.","ok")};i.click()};
+      async function run() {
+        if (!sandboxFile) {
+          return setStatus($("sandbox-status"), "Choose a file first.", "error");
+        }
+        if (step >= stages.length - 1) return;
 
-  function renderEmbeddings(data) {
-    embeddingsEl.replaceChildren();
-    for (const chunk of data.chunks) {
-      const details = document.createElement("details");
-      details.className = "page";
-      const summary = document.createElement("summary");
-      const label = document.createElement("span");
-      label.textContent = "Chunk " + (chunk.chunk_index + 1) + " · page " + chunk.page_number;
-      const size = document.createElement("span");
-      size.className = "size";
-      size.textContent = data.dimension + " dims";
-      summary.append(label, size);
+        step++;
+        renderSteps();
+        $("next").disabled = true;
+        const body = new FormData();
+        body.append("file", sandboxFile);
 
-      const textHeading = document.createElement("h3");
-      textHeading.textContent = "Text";
-      const text = document.createElement("pre");
-      text.textContent = chunk.text;
+        try {
+          let result;
+          if (step === 0) {
+            result = await api("/documents/extract", { method: "POST", body });
+          } else if (step === 1) {
+            body.append("chunk_size", 1000);
+            body.append("overlap", 200);
+            result = await api("/documents/chunk", { method: "POST", body });
+          } else if (step === 2) {
+            result = await api("/documents/embed", { method: "POST", body });
+          } else if (step === 3) {
+            result = await api("/documents/index", { method: "POST", body });
+          } else if (step === 4) {
+            result = await api(
+              "/documents/search?query=" +
+                encodeURIComponent("important information") +
+                "&limit=3",
+            );
+          } else {
+            result = await api("/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                question: "Summarize the selected document",
+                limit: 3,
+              }),
+            });
+          }
 
-      const vectorHeading = document.createElement("h3");
-      vectorHeading.textContent = "Vector · first 8 of " + data.dimension;
-      const vector = document.createElement("pre");
-      vector.textContent = chunk.embedding.slice(0, 8).map((v) => v.toFixed(4)).join(", ") + ", …";
+          data[step] = result;
+          show(result);
+          $("step-heading").textContent = stages[step] + " complete";
+          setStatus($("sandbox-status"), "Step complete.", "ok");
+          $("next").disabled = false;
+          renderSteps();
+        } catch (e) {
+          step--;
+          renderSteps();
+          show(e.message);
+          setStatus($("sandbox-status"), e.message, "error");
+          $("next").disabled = false;
+        }
+      }
 
-      details.append(summary, textHeading, text, vectorHeading, vector);
-      embeddingsEl.append(details);
-    }
-    embeddingsEmpty.hidden = data.chunks.length > 0;
-    document.getElementById("embeddings-count").textContent = data.chunk_count.toLocaleString();
-    embedStatus.textContent =
-      data.chunk_count + " vectors · " + data.dimension + " dims · " + data.model +
-      (data.normalized ? " · L2-normalized" : "");
-    embedStatus.dataset.kind = "ok";
-    switchTab("embeddings");
-  }
-
-  document.getElementById("copy-id").addEventListener("click", async () => {
-    if (!current) return;
-    try {
-      await navigator.clipboard.writeText(current.document_id);
-      setStatus("Document ID copied.", "ok");
-    } catch {
-      setStatus("Could not copy the ID.", "error");
-    }
-  });
-
-  document.getElementById("download").addEventListener("click", () => {
-    if (!current) return;
-    const blob = new Blob([JSON.stringify(current, null, 2)], { type: "application/json" });
-    const link = document.createElement("a");
-    link.href = URL.createObjectURL(blob);
-    link.download = current.filename + ".json";
-    link.click();
-    URL.revokeObjectURL(link.href);
-  });
-
-  document.getElementById("clear").addEventListener("click", () => {
-    current = null;
-    lastFile = null;
-    pagesEl.replaceChildren();
-    document.getElementById("pages-count").textContent = "0";
-    clearOutputs();
-    result.hidden = true;
-    switchTab("pages");
-    setStatus("");
-  });
-</script>
-</body>
+      $("next").onclick=run;
+      $("previous").onclick=()=>{if(step>0){step--;renderSteps();show(data[step]||"Step reset.")}};
+      $("ask").onclick=async()=>{const q=$("question").value.trim();if(!q)return setStatus($("chat-status"),"Enter a question first.","error");setStatus($("chat-status"),"Searching…");$("answer").hidden=true;try{const d=await api("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,limit:5})});$("answer").textContent=d.answer+(d.sources.length?"\n\nSources:\n"+d.sources.map((s,i)=>`[${i+1}] ${s.chunk.filename}, page ${s.chunk.page_number}`).join("\n"):"");$("answer").hidden=false;setStatus($("chat-status"),"","ok")}catch(e){setStatus($("chat-status"),e.message,"error")}};renderSteps();loadDocs();
+    </script>
+    <script>
+      const sandboxInput = document.createElement("input");
+      sandboxInput.type = "file";
+      sandboxInput.accept = ".pdf,.docx";
+      sandboxInput.hidden = true;
+      document.body.append(sandboxInput);
+      $("sandbox-file").onclick = () => sandboxInput.click();
+      sandboxInput.onchange = (e) => {
+        sandboxFile = e.target.files[0];
+        if (sandboxFile) {
+          $("sandbox-name").textContent = sandboxFile.name;
+          resetSandbox();
+          setStatus($("sandbox-status"), "Ready to run.", "ok");
+        }
+      };
+      async function refreshDocuments() {
+        try {
+          renderDocs(await api("/documents"));
+          setStatus($("list-status"), "");
+        } catch (e) {
+          $("documents").innerHTML =
+            '<p class="empty">Could not load indexed documents.</p>';
+          setStatus($("list-status"), e.message, "error");
+        }
+      }
+      refreshDocuments();
+    </script>
+    <script>
+      const documentPicker = $("file");
+      $("drop").onclick = () =>
+        documentPicker.showPicker
+          ? documentPicker.showPicker()
+          : documentPicker.click();
+      $("drop").onkeydown = (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          documentPicker.showPicker
+            ? documentPicker.showPicker()
+            : documentPicker.click();
+        }
+      };
+    </script>
+  </body>
 </html>
