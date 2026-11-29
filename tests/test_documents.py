@@ -34,6 +34,14 @@ def upload(name: str, data: bytes):
     )
 
 
+def chunk(name: str, data: bytes, **params):
+    return client.post(
+        "/documents/chunk",
+        files={"file": (name, data, "application/octet-stream")},
+        data=params,
+    )
+
+
 def test_pdf_preserves_pages_and_metadata():
     response = upload("report.pdf", make_pdf("first page", "second page"))
 
@@ -85,3 +93,54 @@ def test_rejects_pdf_without_text():
     data = pdf.tobytes()
     pdf.close()
     assert upload("scan.pdf", data).status_code == 422
+
+
+def test_chunks_keep_source_metadata_and_pages():
+    response = chunk(
+        "report.pdf", make_pdf("first page text", "second page text"), chunk_size=1000, overlap=100
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["filename"] == "report.pdf"
+    assert body["chunk_size"] == 1000
+    assert body["chunk_count"] == 2
+    assert [c["page_number"] for c in body["chunks"]] == [1, 2]
+    assert [c["chunk_index"] for c in body["chunks"]] == [0, 1]
+    assert all(c["document_id"] == body["document_id"] for c in body["chunks"])
+    assert "first page" in body["chunks"][0]["text"]
+    assert "second page" in body["chunks"][1]["text"]
+
+
+def test_overlapping_chunks_share_boundary_text():
+    text = "abcdefghij" * 12  # 120 chars, no spaces so cuts are exact
+    response = chunk("notes.docx", make_docx(text), chunk_size=50, overlap=10)
+
+    assert response.status_code == 200
+    chunks = response.json()["chunks"]
+    assert [c["char_count"] for c in chunks] == [50, 50, 40]
+    assert chunks[0]["text"][-10:] == chunks[1]["text"][:10]
+    assert chunks[1]["text"][-10:] == chunks[2]["text"][:10]
+
+
+def test_chunks_do_not_exceed_chunk_size():
+    text = " ".join(f"word{i}" for i in range(200))
+    response = chunk("notes.docx", make_docx(text), chunk_size=100, overlap=20)
+
+    assert response.status_code == 200
+    chunks = response.json()["chunks"]
+    assert len(chunks) > 1
+    assert all(c["char_count"] <= 100 for c in chunks)
+
+
+def test_rejects_overlap_not_smaller_than_chunk_size():
+    response = chunk("notes.docx", make_docx("hello"), chunk_size=100, overlap=100)
+
+    assert response.status_code == 400
+
+
+def test_rejects_invalid_chunk_size():
+    response = chunk("notes.docx", make_docx("hello"), chunk_size=0, overlap=0)
+
+    assert response.status_code == 400
+

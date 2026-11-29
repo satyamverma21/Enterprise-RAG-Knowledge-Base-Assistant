@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
 
-from app.schemas import ExtractedDocument
+from app.schemas import ChunkedDocument, ExtractedDocument
+from app.services.chunking import chunk_document
 from app.services.extraction import ExtractionError, extract_document
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -11,12 +12,7 @@ ALLOWED_EXTENSIONS = {".pdf", ".docx"}
 router = APIRouter(prefix="/documents", tags=["documents"])
 
 
-@router.post(
-    "/extract",
-    response_model=ExtractedDocument,
-    responses={400: {"description": "Invalid file"}, 422: {"description": "Extraction failed"}},
-)
-async def extract(file: UploadFile = File(...)) -> ExtractedDocument:
+async def _read_document(file: UploadFile) -> ExtractedDocument:
     filename = file.filename or ""
     if Path(filename).suffix.lower() not in ALLOWED_EXTENSIONS:
         raise HTTPException(
@@ -36,3 +32,38 @@ async def extract(file: UploadFile = File(...)) -> ExtractedDocument:
         return extract_document(filename, data)
     except ExtractionError as exc:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+@router.post(
+    "/extract",
+    response_model=ExtractedDocument,
+    responses={400: {"description": "Invalid file"}, 422: {"description": "Extraction failed"}},
+)
+async def extract(file: UploadFile = File(...)) -> ExtractedDocument:
+    return await _read_document(file)
+
+
+@router.post(
+    "/chunk",
+    response_model=ChunkedDocument,
+    responses={
+        400: {"description": "Invalid file or chunk settings"},
+        422: {"description": "Extraction failed"},
+    },
+)
+async def chunk(
+    file: UploadFile = File(...),
+    chunk_size: int = Form(1000),
+    overlap: int = Form(200),
+) -> ChunkedDocument:
+    if chunk_size < 1 or overlap < 0:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "chunk_size must be positive and overlap cannot be negative",
+        )
+    if overlap >= chunk_size:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "overlap must be smaller than chunk_size"
+        )
+
+    return chunk_document(await _read_document(file), chunk_size, overlap)

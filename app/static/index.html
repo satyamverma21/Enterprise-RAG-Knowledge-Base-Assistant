@@ -82,6 +82,22 @@
     margin: 0; padding: 14px; white-space: pre-wrap; word-wrap: break-word;
     font: 14px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
   }
+  .chunk-controls {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+  }
+  .chunk-controls label {
+    display: grid; gap: 4px; font-size: 11px; color: var(--muted);
+    text-transform: uppercase; letter-spacing: .05em;
+  }
+  .chunk-controls input {
+    font: inherit; font-size: 14px; width: 110px; padding: 7px 10px;
+    border: 1px solid var(--line); border-radius: 8px;
+  }
+  .chunk-status { font-size: 13px; color: var(--muted); }
+  .chunk-status[data-kind="error"] { color: var(--danger); }
+  .chunk-status[data-kind="ok"] { color: var(--ok); }
+  .chunks { display: grid; gap: 10px; max-height: 480px; overflow: auto; margin-top: 16px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -89,7 +105,7 @@
 <div class="wrap">
   <header>
     <h1>Document Ingestion</h1>
-    <p>Upload a PDF or DOCX to extract page-aware structured text.</p>
+    <p>Upload a PDF or DOCX to extract page-aware text, then split it into overlapping chunks.</p>
   </header>
 
   <main>
@@ -122,6 +138,14 @@
       </div>
 
       <div class="pages" id="pages"></div>
+
+      <div class="chunk-controls">
+        <label>Chunk size (chars)<input type="number" id="chunk-size" value="1000" min="1" step="50"></label>
+        <label>Overlap (chars)<input type="number" id="chunk-overlap" value="200" min="0" step="10"></label>
+        <button type="button" id="run-chunk">Chunk document</button>
+        <span class="chunk-status" id="chunk-status" role="status" aria-live="polite"></span>
+      </div>
+      <div class="chunks" id="chunks"></div>
     </section>
   </main>
 </div>
@@ -135,7 +159,10 @@
   const statusLine = document.getElementById("status");
   const result = document.getElementById("result");
   const pagesEl = document.getElementById("pages");
+  const chunksEl = document.getElementById("chunks");
+  const chunkStatus = document.getElementById("chunk-status");
   let current = null;
+  let lastFile = null;
 
   function setStatus(message, kind) {
     statusLine.textContent = message;
@@ -149,6 +176,7 @@
 
   function fail(message) {
     result.hidden = true;
+    lastFile = null;
     setStatus(message, "error");
   }
 
@@ -161,6 +189,9 @@
     }
 
     result.hidden = true;
+    chunksEl.replaceChildren();
+    chunkStatus.textContent = "";
+    chunkStatus.dataset.kind = "";
     setStatus("Extracting " + file.name + "…", "busy");
 
     const body = new FormData();
@@ -172,7 +203,7 @@
       if (!response.ok) {
         throw new Error((data && data.detail) || "Upload failed (" + response.status + ")");
       }
-      render(data);
+      render(data, file);
       setStatus("Extracted successfully.", "ok");
     } catch (error) {
       fail(error.message);
@@ -181,8 +212,9 @@
     }
   }
 
-  function render(data) {
+  function render(data, file) {
     current = data;
+    lastFile = file;
     document.getElementById("doc-name").textContent = data.filename;
     document.getElementById("doc-type").textContent = data.file_type;
     document.getElementById("page-count").textContent = data.page_count.toLocaleString();
@@ -231,8 +263,54 @@
     if (input.files.length) extract(input.files[0]);
   });
 
-  document.getElementById("copy-id").addEventListener("click", async () => {
-    if (!current) return;
+  document.getElementById("run-chunk").addEventListener("click", async () => {
+    if (!lastFile) return;
+    const size = Number(document.getElementById("chunk-size").value);
+    const overlap = Number(document.getElementById("chunk-overlap").value);
+    if (!Number.isInteger(size) || size < 1 || !Number.isInteger(overlap) || overlap < 0 || overlap >= size) {
+      chunkStatus.textContent = "Chunk size must be at least 1 and overlap must be smaller than it.";
+      chunkStatus.dataset.kind = "error";
+      return;
+    }
+
+    chunkStatus.textContent = "Chunking…";
+    chunkStatus.dataset.kind = "";
+    const body = new FormData();
+    body.append("file", lastFile);
+    body.append("chunk_size", size);
+    body.append("overlap", overlap);
+
+    try {
+      const response = await fetch("/documents/chunk", { method: "POST", body });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error((data && data.detail) || "Chunking failed (" + response.status + ")");
+      }
+      renderChunks(data);
+    } catch (error) {
+      chunkStatus.textContent = error.message;
+      chunkStatus.dataset.kind = "error";
+    }
+  });
+
+  function renderChunks(data) {
+    chunksEl.replaceChildren();
+    for (const chunk of data.chunks) {
+      const article = document.createElement("article");
+      article.className = "page";
+      const heading = document.createElement("h3");
+      heading.textContent = "Chunk " + (chunk.chunk_index + 1) + " · page " + chunk.page_number;
+      const text = document.createElement("pre");
+      text.textContent = chunk.text;
+      article.append(heading, text);
+      chunksEl.append(article);
+    }
+    chunkStatus.textContent =
+      data.chunk_count + " chunks · size " + data.chunk_size + " · overlap " + data.overlap;
+    chunkStatus.dataset.kind = "ok";
+  }
+
+  document.getElementById("copy-id").addEventListener("click", async () => {    if (!current) return;
     try {
       await navigator.clipboard.writeText(current.document_id);
       setStatus("Document ID copied.", "ok");
@@ -253,7 +331,11 @@
 
   document.getElementById("clear").addEventListener("click", () => {
     current = null;
+    lastFile = null;
     pagesEl.replaceChildren();
+    chunksEl.replaceChildren();
+    chunkStatus.textContent = "";
+    chunkStatus.dataset.kind = "";
     result.hidden = true;
     setStatus("");
   });
