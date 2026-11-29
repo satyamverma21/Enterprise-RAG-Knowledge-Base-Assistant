@@ -34,3 +34,21 @@ class ChunkedDocument(BaseModel):
     overlap: int
     chunk_count: int
     chunks: list[Chunk]
+
+
+class EmbeddedChunk(Chunk):
+    embedding: list[float]
+
+
+class EmbeddedDocument(BaseModel):
+    document_id: str
+    filename: str
+    file_type: str
+    page_count: int
+    chunk_size: int
+    overlap: int
+    chunk_count: int
+    model: str
+    dimension: int
+    normalized: bool
+    chunks: list[EmbeddedChunk]

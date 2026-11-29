@@ -1,9 +1,11 @@
 from pathlib import Path
 
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile, status
+from starlette.concurrency import run_in_threadpool
 
-from app.schemas import ChunkedDocument, ExtractedDocument
+from app.schemas import ChunkedDocument, EmbeddedDocument, ExtractedDocument
 from app.services.chunking import chunk_document
+from app.services.embeddings import DEFAULT_MODEL, EmbeddingError, embed_chunks
 from app.services.extraction import ExtractionError, extract_document
 
 MAX_UPLOAD_BYTES = 20 * 1024 * 1024
@@ -34,6 +36,18 @@ async def _read_document(file: UploadFile) -> ExtractedDocument:
         raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
 
 
+def _check_chunk_settings(chunk_size: int, overlap: int) -> None:
+    if chunk_size < 1 or overlap < 0:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            "chunk_size must be positive and overlap cannot be negative",
+        )
+    if overlap >= chunk_size:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, "overlap must be smaller than chunk_size"
+        )
+
+
 @router.post(
     "/extract",
     response_model=ExtractedDocument,
@@ -56,14 +70,32 @@ async def chunk(
     chunk_size: int = Form(1000),
     overlap: int = Form(200),
 ) -> ChunkedDocument:
-    if chunk_size < 1 or overlap < 0:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST,
-            "chunk_size must be positive and overlap cannot be negative",
-        )
-    if overlap >= chunk_size:
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, "overlap must be smaller than chunk_size"
-        )
-
+    _check_chunk_settings(chunk_size, overlap)
     return chunk_document(await _read_document(file), chunk_size, overlap)
+
+
+@router.post(
+    "/embed",
+    response_model=EmbeddedDocument,
+    responses={
+        400: {"description": "Invalid file or chunk settings"},
+        422: {"description": "Extraction or embedding failed"},
+    },
+)
+async def embed(
+    file: UploadFile = File(...),
+    chunk_size: int = Form(1000),
+    overlap: int = Form(200),
+    model: str = Form(DEFAULT_MODEL),
+    batch_size: int = Form(32),
+) -> EmbeddedDocument:
+    _check_chunk_settings(chunk_size, overlap)
+    if batch_size < 1:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "batch_size must be at least 1")
+
+    chunked = chunk_document(await _read_document(file), chunk_size, overlap)
+    try:
+        # Encoding is CPU-bound, so keep it off the event loop.
+        return await run_in_threadpool(embed_chunks, chunked, model, batch_size)
+    except EmbeddingError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc

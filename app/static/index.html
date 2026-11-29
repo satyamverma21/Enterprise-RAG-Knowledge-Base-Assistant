@@ -83,10 +83,11 @@
     display: grid; gap: 4px; font-size: 11px; color: var(--muted);
     text-transform: uppercase; letter-spacing: .05em;
   }
-  .chunk-controls input {
+  .chunk-controls input, .chunk-controls select {
     font: inherit; font-size: 14px; width: 110px; padding: 7px 10px;
-    border: 1px solid var(--line); border-radius: 8px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text);
   }
+  .chunk-controls select { width: auto; max-width: 260px; }
   .chunk-status { font-size: 13px; color: var(--muted); padding-bottom: 9px; }
   .chunk-status[data-kind="error"] { color: var(--danger); }
   .chunk-status[data-kind="ok"] { color: var(--ok); }
@@ -134,7 +135,7 @@
 <div class="wrap">
   <header>
     <h1>Document Ingestion</h1>
-    <p>Upload a PDF or DOCX to extract page-aware text, then split it into overlapping chunks.</p>
+    <p>Upload a PDF or DOCX to extract page-aware text, split it into overlapping chunks, and turn every chunk into a vector.</p>
   </header>
 
   <main>
@@ -173,12 +174,28 @@
         <span class="chunk-status" id="chunk-status" role="status" aria-live="polite"></span>
       </div>
 
+      <div class="chunk-controls">
+        <label>Embedding model
+          <select id="embed-model">
+            <option value="sentence-transformers/all-MiniLM-L6-v2">all-MiniLM-L6-v2 · 384 dims</option>
+            <option value="BAAI/bge-small-en-v1.5">bge-small-en-v1.5 · 384 dims</option>
+            <option value="sentence-transformers/all-mpnet-base-v2">all-mpnet-base-v2 · 768 dims</option>
+          </select>
+        </label>
+        <label>Batch size<input type="number" id="embed-batch" value="32" min="1" step="8"></label>
+        <button type="button" id="run-embed">Embed chunks</button>
+        <span class="chunk-status" id="embed-status" role="status" aria-live="polite"></span>
+      </div>
+
       <div class="tabs" role="tablist" aria-label="Document views">
         <button type="button" role="tab" id="tab-pages" aria-controls="panel-pages" aria-selected="true">
           Pages <span class="count" id="pages-count">0</span>
         </button>
         <button type="button" role="tab" id="tab-chunks" aria-controls="panel-chunks" aria-selected="false">
           Chunks <span class="count" id="chunks-count">0</span>
+        </button>
+        <button type="button" role="tab" id="tab-embeddings" aria-controls="panel-embeddings" aria-selected="false">
+          Embeddings <span class="count" id="embeddings-count">0</span>
         </button>
       </div>
 
@@ -188,6 +205,10 @@
       <div class="panel" id="panel-chunks" role="tabpanel" aria-labelledby="tab-chunks" hidden>
         <p class="empty" id="chunks-empty">No chunks yet. Set a size and overlap above, then press Chunk document.</p>
         <div class="pages" id="chunks"></div>
+      </div>
+      <div class="panel" id="panel-embeddings" role="tabpanel" aria-labelledby="tab-embeddings" hidden>
+        <p class="empty" id="embeddings-empty">No embeddings yet. The chunk size and overlap above are reused, then press Embed chunks.</p>
+        <div class="pages" id="embeddings"></div>
       </div>
     </section>
   </main>
@@ -204,7 +225,10 @@
   const pagesEl = document.getElementById("pages");
   const chunksEl = document.getElementById("chunks");
   const chunksEmpty = document.getElementById("chunks-empty");
+  const embeddingsEl = document.getElementById("embeddings");
+  const embeddingsEmpty = document.getElementById("embeddings-empty");
   const chunkStatus = document.getElementById("chunk-status");
+  const embedStatus = document.getElementById("embed-status");
   const tabs = {
     pages: {
       button: document.getElementById("tab-pages"),
@@ -213,6 +237,10 @@
     chunks: {
       button: document.getElementById("tab-chunks"),
       panel: document.getElementById("panel-chunks"),
+    },
+    embeddings: {
+      button: document.getElementById("tab-embeddings"),
+      panel: document.getElementById("panel-embeddings"),
     },
   };
   let current = null;
@@ -228,6 +256,19 @@
       const active = key === name;
       tab.button.setAttribute("aria-selected", String(active));
       tab.panel.hidden = !active;
+    }
+  }
+
+  function clearOutputs() {
+    chunksEl.replaceChildren();
+    embeddingsEl.replaceChildren();
+    chunksEmpty.hidden = false;
+    embeddingsEmpty.hidden = false;
+    document.getElementById("chunks-count").textContent = "0";
+    document.getElementById("embeddings-count").textContent = "0";
+    for (const line of [chunkStatus, embedStatus]) {
+      line.textContent = "";
+      line.dataset.kind = "";
     }
   }
 
@@ -251,11 +292,7 @@
     }
 
     result.hidden = true;
-    chunksEl.replaceChildren();
-    chunksEmpty.hidden = false;
-    document.getElementById("chunks-count").textContent = "0";
-    chunkStatus.textContent = "";
-    chunkStatus.dataset.kind = "";
+    clearOutputs();
     setStatus("Extracting " + file.name + "…", "busy");
 
     const body = new FormData();
@@ -341,20 +378,15 @@
 
   document.getElementById("run-chunk").addEventListener("click", async () => {
     if (!lastFile) return;
-    const size = Number(document.getElementById("chunk-size").value);
-    const overlap = Number(document.getElementById("chunk-overlap").value);
-    if (!Number.isInteger(size) || size < 1 || !Number.isInteger(overlap) || overlap < 0 || overlap >= size) {
-      chunkStatus.textContent = "Chunk size must be at least 1 and overlap must be smaller than it.";
-      chunkStatus.dataset.kind = "error";
-      return;
-    }
+    const settings = readChunkSettings(chunkStatus);
+    if (!settings) return;
 
     chunkStatus.textContent = "Chunking…";
     chunkStatus.dataset.kind = "";
     const body = new FormData();
     body.append("file", lastFile);
-    body.append("chunk_size", size);
-    body.append("overlap", overlap);
+    body.append("chunk_size", settings.size);
+    body.append("overlap", settings.overlap);
 
     try {
       const response = await fetch("/documents/chunk", { method: "POST", body });
@@ -368,6 +400,17 @@
       chunkStatus.dataset.kind = "error";
     }
   });
+
+  function readChunkSettings(line) {
+    const size = Number(document.getElementById("chunk-size").value);
+    const overlap = Number(document.getElementById("chunk-overlap").value);
+    if (!Number.isInteger(size) || size < 1 || !Number.isInteger(overlap) || overlap < 0 || overlap >= size) {
+      line.textContent = "Chunk size must be at least 1 and overlap must be smaller than it.";
+      line.dataset.kind = "error";
+      return null;
+    }
+    return { size, overlap };
+  }
 
   function renderChunks(data) {
     chunksEl.replaceChildren();
@@ -387,6 +430,75 @@
       data.chunk_count + " chunks · size " + data.chunk_size + " · overlap " + data.overlap;
     chunkStatus.dataset.kind = "ok";
     switchTab("chunks");
+  }
+
+  document.getElementById("run-embed").addEventListener("click", async () => {
+    if (!lastFile) return;
+    const settings = readChunkSettings(embedStatus);
+    if (!settings) return;
+    const model = document.getElementById("embed-model").value;
+    const batch = Number(document.getElementById("embed-batch").value);
+    if (!Number.isInteger(batch) || batch < 1) {
+      embedStatus.textContent = "Batch size must be a whole number of at least 1.";
+      embedStatus.dataset.kind = "error";
+      return;
+    }
+
+    embedStatus.textContent = "Loading " + model + " and embedding…";
+    embedStatus.dataset.kind = "";
+    const body = new FormData();
+    body.append("file", lastFile);
+    body.append("chunk_size", settings.size);
+    body.append("overlap", settings.overlap);
+    body.append("model", model);
+    body.append("batch_size", batch);
+
+    try {
+      const response = await fetch("/documents/embed", { method: "POST", body });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error((data && data.detail) || "Embedding failed (" + response.status + ")");
+      }
+      renderEmbeddings(data);
+    } catch (error) {
+      embedStatus.textContent = error.message;
+      embedStatus.dataset.kind = "error";
+    }
+  });
+
+  function renderEmbeddings(data) {
+    embeddingsEl.replaceChildren();
+    for (const chunk of data.chunks) {
+      const details = document.createElement("details");
+      details.className = "page";
+      const summary = document.createElement("summary");
+      const label = document.createElement("span");
+      label.textContent = "Chunk " + (chunk.chunk_index + 1) + " · page " + chunk.page_number;
+      const size = document.createElement("span");
+      size.className = "size";
+      size.textContent = data.dimension + " dims";
+      summary.append(label, size);
+
+      const textHeading = document.createElement("h3");
+      textHeading.textContent = "Text";
+      const text = document.createElement("pre");
+      text.textContent = chunk.text;
+
+      const vectorHeading = document.createElement("h3");
+      vectorHeading.textContent = "Vector · first 8 of " + data.dimension;
+      const vector = document.createElement("pre");
+      vector.textContent = chunk.embedding.slice(0, 8).map((v) => v.toFixed(4)).join(", ") + ", …";
+
+      details.append(summary, textHeading, text, vectorHeading, vector);
+      embeddingsEl.append(details);
+    }
+    embeddingsEmpty.hidden = data.chunks.length > 0;
+    document.getElementById("embeddings-count").textContent = data.chunk_count.toLocaleString();
+    embedStatus.textContent =
+      data.chunk_count + " vectors · " + data.dimension + " dims · " + data.model +
+      (data.normalized ? " · L2-normalized" : "");
+    embedStatus.dataset.kind = "ok";
+    switchTab("embeddings");
   }
 
   document.getElementById("copy-id").addEventListener("click", async () => {
@@ -413,12 +525,8 @@
     current = null;
     lastFile = null;
     pagesEl.replaceChildren();
-    chunksEl.replaceChildren();
-    chunksEmpty.hidden = false;
     document.getElementById("pages-count").textContent = "0";
-    document.getElementById("chunks-count").textContent = "0";
-    chunkStatus.textContent = "";
-    chunkStatus.dataset.kind = "";
+    clearOutputs();
     result.hidden = true;
     switchTab("pages");
     setStatus("");

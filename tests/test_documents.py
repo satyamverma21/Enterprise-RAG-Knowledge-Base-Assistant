@@ -5,6 +5,7 @@ from docx import Document
 from fastapi.testclient import TestClient
 
 from app.main import app
+from app.services.embeddings import EmbeddingError
 
 client = TestClient(app)
 
@@ -37,6 +38,14 @@ def upload(name: str, data: bytes):
 def chunk(name: str, data: bytes, **params):
     return client.post(
         "/documents/chunk",
+        files={"file": (name, data, "application/octet-stream")},
+        data=params,
+    )
+
+
+def embed(name: str, data: bytes, **params):
+    return client.post(
+        "/documents/embed",
         files={"file": (name, data, "application/octet-stream")},
         data=params,
     )
@@ -145,4 +154,57 @@ def test_rejects_invalid_chunk_size():
     response = chunk("notes.docx", make_docx("hello"), chunk_size=0, overlap=0)
 
     assert response.status_code == 400
+
+
+def fake_embed_texts(texts, model_name, batch_size):
+    # Deterministic stand-in so tests never download a real model.
+    return [[len(text), 0.5, -0.25, 1.0] for text in texts]
+
+
+def test_embeds_every_chunk_with_metadata(monkeypatch):
+    monkeypatch.setattr("app.services.embeddings.embed_texts", fake_embed_texts)
+
+    response = embed(
+        "report.pdf",
+        make_pdf("first page text", "second page text"),
+        chunk_size=1000,
+        overlap=100,
+        model="test/model",
+        batch_size=8,
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["model"] == "test/model"
+    assert body["dimension"] == 4
+    assert body["normalized"] is True
+    assert body["chunk_count"] == 2
+    assert len(body["chunks"]) == 2
+    assert [c["page_number"] for c in body["chunks"]] == [1, 2]
+    assert all(len(c["embedding"]) == 4 for c in body["chunks"])
+    assert body["chunks"][0]["embedding"][0] == len(body["chunks"][0]["text"])
+
+
+def test_embed_rejects_bad_chunk_settings():
+    response = embed("notes.docx", make_docx("hello"), chunk_size=50, overlap=50)
+
+    assert response.status_code == 400
+
+
+def test_embed_rejects_invalid_batch_size():
+    response = embed("notes.docx", make_docx("hello"), batch_size=0)
+
+    assert response.status_code == 400
+
+
+def test_embed_reports_model_failure(monkeypatch):
+    def broken(texts, model_name, batch_size):
+        raise EmbeddingError("model unavailable")
+
+    monkeypatch.setattr("app.services.embeddings.embed_texts", broken)
+
+    response = embed("notes.docx", make_docx("hello"), model="missing/model")
+
+    assert response.status_code == 422
+    assert "model unavailable" in response.json()["detail"]
 
