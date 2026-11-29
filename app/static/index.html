@@ -56,35 +56,28 @@
     animation: spin .7s linear infinite; vertical-align: -1px;
   }
   @keyframes spin { to { transform: rotate(360deg); } }
-  .doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .doc-head { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 10px; }
   .doc-head h2 { margin: 0; font-size: 19px; word-break: break-all; }
   .pill {
     font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
     background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 999px;
   }
-  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 4px; }
-  .meta div { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
-  .meta dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
-  .meta dd { margin: 4px 0 0; font-weight: 600; font-size: 15px; word-break: break-all; }
-  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 18px 0 0; }
+  .meta div { background: var(--bg); border-radius: 10px; padding: 10px 14px; }
+  .meta dt { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .meta dd { margin: 3px 0 0; font-weight: 600; font-size: 14px; word-break: break-all; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 0; }
   button {
     font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px;
     border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
   }
   button:hover { border-color: var(--accent); color: var(--accent); }
-  .pages { display: grid; gap: 14px; }
-  .page { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
-  .page h3 {
-    margin: 0; padding: 8px 14px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase;
-    color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line);
-  }
-  .page pre {
-    margin: 0; padding: 14px; white-space: pre-wrap; word-wrap: break-word;
-    font: 14px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
-  }
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+  .primary:hover { background: var(--accent); color: #fff; border-color: var(--accent); filter: brightness(.94); }
   .chunk-controls {
-    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
-    margin-top: 24px; padding-top: 20px; border-top: 1px solid var(--line);
+    display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+    margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--line);
   }
   .chunk-controls label {
     display: grid; gap: 4px; font-size: 11px; color: var(--muted);
@@ -94,10 +87,46 @@
     font: inherit; font-size: 14px; width: 110px; padding: 7px 10px;
     border: 1px solid var(--line); border-radius: 8px;
   }
-  .chunk-status { font-size: 13px; color: var(--muted); }
+  .chunk-status { font-size: 13px; color: var(--muted); padding-bottom: 9px; }
   .chunk-status[data-kind="error"] { color: var(--danger); }
   .chunk-status[data-kind="ok"] { color: var(--ok); }
-  .chunks { display: grid; gap: 10px; max-height: 480px; overflow: auto; margin-top: 16px; }
+  .tabs { display: flex; gap: 4px; margin-top: 22px; border-bottom: 1px solid var(--line); }
+  .tabs button {
+    border: 0; border-bottom: 2px solid transparent; border-radius: 8px 8px 0 0;
+    background: none; color: var(--muted); font-weight: 600; padding: 9px 14px; margin-bottom: -1px;
+  }
+  .tabs button:hover { color: var(--accent); background: var(--accent-soft); }
+  .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); background: none; }
+  .count {
+    display: inline-block; min-width: 22px; margin-left: 4px; padding: 1px 7px;
+    font-size: 12px; font-weight: 600; text-align: center;
+    background: var(--bg); color: var(--muted); border-radius: 999px;
+  }
+  .tabs button[aria-selected="true"] .count { background: var(--accent-soft); color: var(--accent); }
+  .panel { max-height: 62vh; overflow: auto; padding: 16px 4px 2px; }
+  .pages { display: grid; gap: 10px; }
+  .page { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: var(--card); }
+  .page summary {
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+    padding: 10px 14px; font-size: 13px; font-weight: 600; cursor: pointer;
+    list-style: none; background: var(--bg);
+  }
+  .page summary::-webkit-details-marker { display: none; }
+  .page summary::before {
+    content: "▸"; color: var(--muted); font-size: 11px; transition: transform .15s;
+  }
+  .page[open] summary::before { transform: rotate(90deg); }
+  .page summary .size { margin-left: auto; font-weight: 400; color: var(--muted); font-size: 12px; }
+  .page[open] summary { border-bottom: 1px solid var(--line); }
+  .page h3 {
+    margin: 0; padding: 8px 14px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .page pre {
+    margin: 0; padding: 14px; white-space: pre-wrap; word-wrap: break-word;
+    font: 14px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  .empty { margin: 4px 0; padding: 24px 16px; text-align: center; color: var(--muted); font-size: 14px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -137,15 +166,29 @@
         <button type="button" id="clear">Clear</button>
       </div>
 
-      <div class="pages" id="pages"></div>
-
       <div class="chunk-controls">
         <label>Chunk size (chars)<input type="number" id="chunk-size" value="1000" min="1" step="50"></label>
         <label>Overlap (chars)<input type="number" id="chunk-overlap" value="200" min="0" step="10"></label>
-        <button type="button" id="run-chunk">Chunk document</button>
+        <button type="button" class="primary" id="run-chunk">Chunk document</button>
         <span class="chunk-status" id="chunk-status" role="status" aria-live="polite"></span>
       </div>
-      <div class="chunks" id="chunks"></div>
+
+      <div class="tabs" role="tablist" aria-label="Document views">
+        <button type="button" role="tab" id="tab-pages" aria-controls="panel-pages" aria-selected="true">
+          Pages <span class="count" id="pages-count">0</span>
+        </button>
+        <button type="button" role="tab" id="tab-chunks" aria-controls="panel-chunks" aria-selected="false">
+          Chunks <span class="count" id="chunks-count">0</span>
+        </button>
+      </div>
+
+      <div class="panel" id="panel-pages" role="tabpanel" aria-labelledby="tab-pages">
+        <div class="pages" id="pages"></div>
+      </div>
+      <div class="panel" id="panel-chunks" role="tabpanel" aria-labelledby="tab-chunks" hidden>
+        <p class="empty" id="chunks-empty">No chunks yet. Set a size and overlap above, then press Chunk document.</p>
+        <div class="pages" id="chunks"></div>
+      </div>
     </section>
   </main>
 </div>
@@ -160,13 +203,32 @@
   const result = document.getElementById("result");
   const pagesEl = document.getElementById("pages");
   const chunksEl = document.getElementById("chunks");
+  const chunksEmpty = document.getElementById("chunks-empty");
   const chunkStatus = document.getElementById("chunk-status");
+  const tabs = {
+    pages: {
+      button: document.getElementById("tab-pages"),
+      panel: document.getElementById("panel-pages"),
+    },
+    chunks: {
+      button: document.getElementById("tab-chunks"),
+      panel: document.getElementById("panel-chunks"),
+    },
+  };
   let current = null;
   let lastFile = null;
 
   function setStatus(message, kind) {
     statusLine.textContent = message;
     statusLine.dataset.kind = kind || "";
+  }
+
+  function switchTab(name) {
+    for (const [key, tab] of Object.entries(tabs)) {
+      const active = key === name;
+      tab.button.setAttribute("aria-selected", String(active));
+      tab.panel.hidden = !active;
+    }
   }
 
   function extension(name) {
@@ -190,6 +252,8 @@
 
     result.hidden = true;
     chunksEl.replaceChildren();
+    chunksEmpty.hidden = false;
+    document.getElementById("chunks-count").textContent = "0";
     chunkStatus.textContent = "";
     chunkStatus.dataset.kind = "";
     setStatus("Extracting " + file.name + "…", "busy");
@@ -220,19 +284,27 @@
     document.getElementById("page-count").textContent = data.page_count.toLocaleString();
     document.getElementById("char-count").textContent = data.char_count.toLocaleString();
     document.getElementById("doc-id").textContent = data.document_id;
+    document.getElementById("pages-count").textContent = data.page_count.toLocaleString();
 
     pagesEl.replaceChildren();
     for (const page of data.pages) {
-      const article = document.createElement("article");
-      article.className = "page";
-      const heading = document.createElement("h3");
-      heading.textContent = "Page " + page.page_number;
+      const details = document.createElement("details");
+      details.className = "page";
+      const summary = document.createElement("summary");
+      const label = document.createElement("span");
+      label.textContent = "Page " + page.page_number;
+      const size = document.createElement("span");
+      size.className = "size";
+      size.textContent = page.text.trim().length.toLocaleString() + " chars";
+      summary.append(label, size);
       const text = document.createElement("pre");
       text.textContent = page.text.trim() || "(no text on this page)";
-      article.append(heading, text);
-      pagesEl.append(article);
+      details.append(summary, text);
+      pagesEl.append(details);
     }
+
     result.hidden = false;
+    switchTab("pages");
     result.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
@@ -262,6 +334,10 @@
   input.addEventListener("change", () => {
     if (input.files.length) extract(input.files[0]);
   });
+
+  for (const [name, tab] of Object.entries(tabs)) {
+    tab.button.addEventListener("click", () => switchTab(name));
+  }
 
   document.getElementById("run-chunk").addEventListener("click", async () => {
     if (!lastFile) return;
@@ -305,12 +381,16 @@
       article.append(heading, text);
       chunksEl.append(article);
     }
+    chunksEmpty.hidden = data.chunks.length > 0;
+    document.getElementById("chunks-count").textContent = data.chunk_count.toLocaleString();
     chunkStatus.textContent =
       data.chunk_count + " chunks · size " + data.chunk_size + " · overlap " + data.overlap;
     chunkStatus.dataset.kind = "ok";
+    switchTab("chunks");
   }
 
-  document.getElementById("copy-id").addEventListener("click", async () => {    if (!current) return;
+  document.getElementById("copy-id").addEventListener("click", async () => {
+    if (!current) return;
     try {
       await navigator.clipboard.writeText(current.document_id);
       setStatus("Document ID copied.", "ok");
@@ -334,9 +414,13 @@
     lastFile = null;
     pagesEl.replaceChildren();
     chunksEl.replaceChildren();
+    chunksEmpty.hidden = false;
+    document.getElementById("pages-count").textContent = "0";
+    document.getElementById("chunks-count").textContent = "0";
     chunkStatus.textContent = "";
     chunkStatus.dataset.kind = "";
     result.hidden = true;
+    switchTab("pages");
     setStatus("");
   });
 </script>
