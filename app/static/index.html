@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Document Ingestion · Enterprise RAG</title>
+<style>
+  :root {
+    --bg: #f5f7fa;
+    --card: #ffffff;
+    --text: #172033;
+    --muted: #65718a;
+    --line: #dce2ec;
+    --accent: #2f6fed;
+    --accent-soft: #eaf1ff;
+    --danger: #b3261e;
+    --danger-soft: #fdecea;
+    --ok: #1e7a46;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 16px/1.6 system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 72px; }
+  header h1 { margin: 0; font-size: 26px; letter-spacing: -0.02em; }
+  header p { margin: 6px 0 0; color: var(--muted); }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 24px;
+    margin-top: 24px;
+  }
+  .drop {
+    border: 2px dashed var(--line);
+    border-radius: 12px;
+    padding: 40px 20px;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+  }
+  .drop:hover, .drop:focus-visible { border-color: var(--accent); background: var(--accent-soft); outline: none; }
+  .drop.over { border-color: var(--accent); background: var(--accent-soft); }
+  .drop strong { display: block; font-size: 17px; }
+  .drop span { color: var(--muted); font-size: 14px; }
+  .drop svg { width: 34px; height: 34px; stroke: var(--accent); fill: none; stroke-width: 1.6; margin-bottom: 8px; }
+  .status { margin: 16px 2px 0; font-size: 14px; color: var(--muted); min-height: 22px; }
+  .status[data-kind="error"] { color: var(--danger); background: var(--danger-soft); border-radius: 8px; padding: 10px 12px; }
+  .status[data-kind="ok"] { color: var(--ok); }
+  .status[data-kind="busy"]::before {
+    content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 8px;
+    border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%;
+    animation: spin .7s linear infinite; vertical-align: -1px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .doc-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+  .doc-head h2 { margin: 0; font-size: 19px; word-break: break-all; }
+  .pill {
+    font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+    background: var(--accent-soft); color: var(--accent); padding: 3px 8px; border-radius: 999px;
+  }
+  .meta { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 20px 0 4px; }
+  .meta div { background: var(--bg); border-radius: 10px; padding: 12px 14px; }
+  .meta dt { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+  .meta dd { margin: 4px 0 0; font-weight: 600; font-size: 15px; word-break: break-all; }
+  .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin: 18px 0 22px; }
+  button {
+    font: inherit; font-size: 14px; padding: 8px 14px; border-radius: 8px;
+    border: 1px solid var(--line); background: var(--card); color: var(--text); cursor: pointer;
+  }
+  button:hover { border-color: var(--accent); color: var(--accent); }
+  .pages { display: grid; gap: 14px; }
+  .page { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; }
+  .page h3 {
+    margin: 0; padding: 8px 14px; font-size: 12px; letter-spacing: .05em; text-transform: uppercase;
+    color: var(--muted); background: var(--bg); border-bottom: 1px solid var(--line);
+  }
+  .page pre {
+    margin: 0; padding: 14px; white-space: pre-wrap; word-wrap: break-word;
+    font: 14px/1.65 ui-monospace, "Cascadia Code", Consolas, monospace;
+  }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Document Ingestion</h1>
+    <p>Upload a PDF or DOCX to extract page-aware structured text.</p>
+  </header>
+
+  <main>
+    <section class="card">
+      <div class="drop" id="drop" role="button" tabindex="0" aria-label="Choose a PDF or DOCX file">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16V4m0 0L7 9m5-5 5 5M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+        <strong>Drop a document here</strong>
+        <span>or click to browse · PDF, DOCX · max 20 MB</span>
+      </div>
+      <input type="file" id="file" accept=".pdf,.docx" hidden>
+      <p class="status" id="status" role="status" aria-live="polite"></p>
+    </section>
+
+    <section class="card" id="result" hidden>
+      <div class="doc-head">
+        <h2 id="doc-name"></h2>
+        <span class="pill" id="doc-type"></span>
+      </div>
+
+      <dl class="meta">
+        <div><dt>Pages</dt><dd id="page-count"></dd></div>
+        <div><dt>Characters</dt><dd id="char-count"></dd></div>
+        <div><dt>Document ID</dt><dd id="doc-id"></dd></div>
+      </dl>
+
+      <div class="toolbar">
+        <button type="button" id="copy-id">Copy ID</button>
+        <button type="button" id="download">Download JSON</button>
+        <button type="button" id="clear">Clear</button>
+      </div>
+
+      <div class="pages" id="pages"></div>
+    </section>
+  </main>
+</div>
+
+<script>
+  const MAX_BYTES = 20 * 1024 * 1024;
+  const ACCEPTED = [".pdf", ".docx"];
+
+  const drop = document.getElementById("drop");
+  const input = document.getElementById("file");
+  const statusLine = document.getElementById("status");
+  const result = document.getElementById("result");
+  const pagesEl = document.getElementById("pages");
+  let current = null;
+
+  function setStatus(message, kind) {
+    statusLine.textContent = message;
+    statusLine.dataset.kind = kind || "";
+  }
+
+  function extension(name) {
+    const dot = name.lastIndexOf(".");
+    return dot < 0 ? "" : name.slice(dot).toLowerCase();
+  }
+
+  function fail(message) {
+    result.hidden = true;
+    setStatus(message, "error");
+  }
+
+  async function extract(file) {
+    if (!ACCEPTED.includes(extension(file.name))) {
+      return fail("Only PDF and DOCX files are supported.");
+    }
+    if (file.size > MAX_BYTES) {
+      return fail("File exceeds the 20 MB limit.");
+    }
+
+    result.hidden = true;
+    setStatus("Extracting " + file.name + "…", "busy");
+
+    const body = new FormData();
+    body.append("file", file);
+
+    try {
+      const response = await fetch("/documents/extract", { method: "POST", body });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error((data && data.detail) || "Upload failed (" + response.status + ")");
+      }
+      render(data);
+      setStatus("Extracted successfully.", "ok");
+    } catch (error) {
+      fail(error.message);
+    } finally {
+      input.value = "";
+    }
+  }
+
+  function render(data) {
+    current = data;
+    document.getElementById("doc-name").textContent = data.filename;
+    document.getElementById("doc-type").textContent = data.file_type;
+    document.getElementById("page-count").textContent = data.page_count.toLocaleString();
+    document.getElementById("char-count").textContent = data.char_count.toLocaleString();
+    document.getElementById("doc-id").textContent = data.document_id;
+
+    pagesEl.replaceChildren();
+    for (const page of data.pages) {
+      const article = document.createElement("article");
+      article.className = "page";
+      const heading = document.createElement("h3");
+      heading.textContent = "Page " + page.page_number;
+      const text = document.createElement("pre");
+      text.textContent = page.text.trim() || "(no text on this page)";
+      article.append(heading, text);
+      pagesEl.append(article);
+    }
+    result.hidden = false;
+    result.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  drop.addEventListener("click", () => input.click());
+  drop.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      input.click();
+    }
+  });
+
+  for (const type of ["dragenter", "dragover"]) {
+    drop.addEventListener(type, (event) => {
+      event.preventDefault();
+      drop.classList.add("over");
+    });
+  }
+  for (const type of ["dragleave", "drop"]) {
+    drop.addEventListener(type, (event) => {
+      event.preventDefault();
+      drop.classList.remove("over");
+    });
+  }
+  drop.addEventListener("drop", (event) => {
+    if (event.dataTransfer.files.length) extract(event.dataTransfer.files[0]);
+  });
+  input.addEventListener("change", () => {
+    if (input.files.length) extract(input.files[0]);
+  });
+
+  document.getElementById("copy-id").addEventListener("click", async () => {
+    if (!current) return;
+    try {
+      await navigator.clipboard.writeText(current.document_id);
+      setStatus("Document ID copied.", "ok");
+    } catch {
+      setStatus("Could not copy the ID.", "error");
+    }
+  });
+
+  document.getElementById("download").addEventListener("click", () => {
+    if (!current) return;
+    const blob = new Blob([JSON.stringify(current, null, 2)], { type: "application/json" });
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(blob);
+    link.download = current.filename + ".json";
+    link.click();
+    URL.revokeObjectURL(link.href);
+  });
+
+  document.getElementById("clear").addEventListener("click", () => {
+    current = null;
+    pagesEl.replaceChildren();
+    result.hidden = true;
+    setStatus("");
+  });
+</script>
+</body>
+</html>

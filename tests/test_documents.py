@@ -59,6 +59,14 @@ def test_docx_extracts_text():
     assert "Second paragraph" in body["pages"][0]["text"]
 
 
+def test_serves_upload_ui():
+    response = client.get("/")
+
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("text/html")
+    assert "Document Ingestion" in response.text
+
+
 def test_rejects_unsupported_type():
     assert upload("data.txt", b"hello").status_code == 400
 
