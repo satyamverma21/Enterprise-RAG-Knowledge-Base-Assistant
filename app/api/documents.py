@@ -1,0 +1,38 @@
+from pathlib import Path
+
+from fastapi import APIRouter, File, HTTPException, UploadFile, status
+
+from app.schemas import ExtractedDocument
+from app.services.extraction import ExtractionError, extract_document
+
+MAX_UPLOAD_BYTES = 20 * 1024 * 1024
+ALLOWED_EXTENSIONS = {".pdf", ".docx"}
+
+router = APIRouter(prefix="/documents", tags=["documents"])
+
+
+@router.post(
+    "/extract",
+    response_model=ExtractedDocument,
+    responses={400: {"description": "Invalid file"}, 422: {"description": "Extraction failed"}},
+)
+async def extract(file: UploadFile = File(...)) -> ExtractedDocument:
+    filename = file.filename or ""
+    if Path(filename).suffix.lower() not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST,
+            f"Only {', '.join(sorted(ALLOWED_EXTENSIONS))} files are supported",
+        )
+
+    data = await file.read(MAX_UPLOAD_BYTES + 1)
+    if not data:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "Uploaded file is empty")
+    if len(data) > MAX_UPLOAD_BYTES:
+        raise HTTPException(
+            status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, "File exceeds the 20 MB limit"
+        )
+
+    try:
+        return extract_document(filename, data)
+    except ExtractionError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc

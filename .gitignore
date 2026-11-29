@@ -1,0 +1,6 @@
+docs/
+.venv
+.pytest_cache
+__pycache__
+roadmap.md
+commands.txt
