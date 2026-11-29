@@ -3,36 +3,97 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
     <title>Knowledge Base</title>
+    <script>
+      /* Apply stored theme before first paint to avoid a flash. */
+      (function () {
+        try {
+          var p = localStorage.getItem("kb-theme") || "system";
+          var dark =
+            p === "dark" ||
+            (p === "system" &&
+              matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+        } catch (e) {}
+      })();
+    </script>
     <style>
+      /* ==========================================================================
+   Design tokens
+   ========================================================================== */
       :root {
-        --bg: #f5f7fb;
-        --card: #fff;
-        --ink: #162033;
-        --muted: #667085;
-        --line: #dfe4ed;
-        --blue: #315efb;
-        --soft: #eef3ff;
-        --green: #087443;
+        --bg: #f6f5f1;
+        --surface: #ffffff;
+        --surface-2: #faf9f6;
+        --ink: #14171f;
+        --muted: #596175;
+        --line: #e3e0d7;
+        --line-strong: #cdc9bc;
+        --accent: #2c4fe0;
+        --accent-ink: #ffffff;
+        --accent-soft: #eaeefd;
+        --green: #0b7a4b;
+        --green-soft: #e3f4ec;
         --red: #b42318;
+        --red-soft: #fdecea;
+        --amber: #9a6200;
+        --amber-soft: #fdf1d8;
+        --shadow-1: 0 1px 2px rgba(20, 23, 31, 0.05);
+        --shadow-2: 0 14px 34px -16px rgba(20, 23, 31, 0.28);
+        --r-sm: 8px;
+        --r-md: 12px;
+        --r-lg: 18px;
+        --rail: 248px;
+        --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+        --serif:
+          "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+        --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+        --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+        color-scheme: light;
       }
-      * {
+      :root[data-theme="dark"] {
+        --bg: #0e1117;
+        --surface: #161a23;
+        --surface-2: #121620;
+        --ink: #eceef3;
+        --muted: #9aa3b6;
+        --line: #262c3a;
+        --line-strong: #3a4256;
+        --accent: #8aa0ff;
+        --accent-ink: #0b1020;
+        --accent-soft: #1a2342;
+        --green: #4cd08f;
+        --green-soft: #12291f;
+        --red: #ff8a7d;
+        --red-soft: #321816;
+        --amber: #f0b44c;
+        --amber-soft: #2e2410;
+        --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.4);
+        --shadow-2: 0 14px 34px -16px rgba(0, 0, 0, 0.7);
+        color-scheme: dark;
+      }
+
+      /* ==========================================================================
+   Base
+   ========================================================================== */
+      *,
+      *::before,
+      *::after {
         box-sizing: border-box;
+      }
+      html {
+        scroll-behavior: smooth;
       }
       body {
         margin: 0;
         background: var(--bg);
         color: var(--ink);
-        font:
-          15px/1.5 system-ui,
-          -apple-system,
-          "Segoe UI",
-          sans-serif;
-      }
-      .shell {
-        max-width: 1180px;
-        margin: auto;
-        padding: 32px 20px 64px;
+        font: 15px/1.55 var(--sans);
+        -webkit-font-smoothing: antialiased;
+        transition:
+          background 0.3s var(--ease),
+          color 0.3s var(--ease);
       }
       h1,
       h2,
@@ -40,870 +101,4344 @@
       p {
         margin-top: 0;
       }
-      h1 {
-        font-size: 32px;
-        margin-bottom: 4px;
-      }
       h2 {
-        font-size: 19px;
-        margin-bottom: 5px;
+        font-size: 17px;
+        line-height: 1.3;
+        margin-bottom: 4px;
+        letter-spacing: -0.01em;
+      }
+      h3 {
+        font-size: 14px;
+        margin-bottom: 6px;
+      }
+      [hidden] {
+        display: none !important;
       }
       .muted {
         color: var(--muted);
       }
+      .hint {
+        color: var(--muted);
+        font-size: 13px;
+        margin: 10px 0 0;
+      }
+      .mono {
+        font-family: var(--mono);
+      }
+      .skip {
+        position: absolute;
+        left: -999px;
+        top: 8px;
+        background: var(--accent);
+        color: var(--accent-ink);
+        padding: 8px 14px;
+        border-radius: 8px;
+        z-index: 100;
+      }
+      .skip:focus {
+        left: 8px;
+      }
+      :focus-visible {
+        outline: 2px solid var(--accent);
+        outline-offset: 2px;
+        border-radius: 6px;
+      }
+      .ic {
+        display: inline-flex;
+        flex: none;
+      }
+      .ic svg {
+        width: 1.25em;
+        height: 1.25em;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+
+      /* ==========================================================================
+   App shell
+   ========================================================================== */
+      .app {
+        display: grid;
+        grid-template-columns: var(--rail) minmax(0, 1fr);
+        min-height: 100vh;
+      }
+      .rail {
+        position: sticky;
+        top: 0;
+        height: 100vh;
+        display: flex;
+        flex-direction: column;
+        gap: 28px;
+        padding: 26px 14px 18px;
+        background: var(--surface-2);
+        border-right: 1px solid var(--line);
+      }
+      .brand {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 0 8px;
+      }
+      .brand-mark {
+        width: 38px;
+        height: 38px;
+        border-radius: 11px;
+        display: grid;
+        place-items: center;
+        background: var(--ink);
+        color: var(--bg);
+      }
+      .brand-mark .ic svg {
+        width: 22px;
+        height: 22px;
+      }
+      .brand b {
+        display: block;
+        font-family: var(--serif);
+        font-size: 17px;
+        letter-spacing: -0.01em;
+        line-height: 1.15;
+      }
+      .brand small {
+        color: var(--muted);
+        font-size: 12px;
+      }
       .tabs {
         display: flex;
+        flex-direction: column;
         gap: 4px;
-        border-bottom: 1px solid var(--line);
-        margin: 24px 0;
       }
-      .tabs button {
+      .tab {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 10px 12px;
         border: 0;
-        border-bottom: 2px solid transparent;
+        border-radius: 10px;
         background: none;
         color: var(--muted);
-        font-weight: 700;
-        padding: 10px 16px;
+        font: 600 14px var(--sans);
+        text-align: left;
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          color 0.2s;
       }
-      .tabs button[aria-selected="true"] {
-        color: var(--blue);
-        border-bottom-color: var(--blue);
+      .tab:hover {
+        background: color-mix(in srgb, var(--accent) 7%, transparent);
+        color: var(--ink);
+      }
+      .tab[aria-selected="true"] {
+        background: var(--accent-soft);
+        color: var(--accent);
+      }
+      .tab[aria-selected="true"]::before {
+        content: "";
+        position: absolute;
+        left: -14px;
+        top: 9px;
+        bottom: 9px;
+        width: 3px;
+        border-radius: 0 3px 3px 0;
+        background: var(--accent);
+      }
+      .rail-foot {
+        margin-top: auto;
+        display: grid;
+        gap: 10px;
+        padding: 0 8px;
+      }
+      .rail-meta {
+        font-size: 12px;
+        color: var(--muted);
+        line-height: 1.5;
+      }
+      .rail-meta b {
+        color: var(--ink);
+        font-weight: 600;
+      }
+      main {
+        padding: 44px clamp(20px, 4vw, 56px) 88px;
+        width: 100%;
+        max-width: 1280px;
       }
       .panel {
         display: grid;
-        gap: 18px;
+        gap: 22px;
+        align-content: start;
       }
-      .settings-grid {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 14px;
+      .panel.enter {
+        animation: panel-in 0.38s var(--ease);
       }
-      .card {
-        background: var(--card);
-        border: 1px solid var(--line);
-        border-radius: 16px;
-        padding: 22px;
+      @keyframes panel-in {
+        from {
+          opacity: 0;
+          transform: translateY(10px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
       }
-      .drop {
-        border: 2px dashed var(--line);
-        border-radius: 12px;
-        padding: 25px;
-        text-align: center;
-        cursor: pointer;
+
+      .page-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: end;
+        gap: 20px;
+        flex-wrap: wrap;
+        margin-bottom: 4px;
       }
-      .drop:hover,
-      .drop.over {
-        border-color: var(--blue);
-        background: var(--soft);
+      .eyebrow {
+        font: 600 12px var(--sans);
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: var(--accent);
+        margin: 0 0 8px;
       }
-      .drop strong {
-        display: block;
-        font-size: 17px;
+      .display {
+        font: 500 clamp(28px, 3.4vw, 38px)/1.1 var(--serif);
+        letter-spacing: -0.02em;
+        margin: 0 0 8px;
       }
-      .drop span {
+      .lede {
         color: var(--muted);
-        font-size: 13px;
+        max-width: 60ch;
+        margin: 0;
       }
-      button,
-      input,
-      select {
-        font: inherit;
+      .stats {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .stat {
+        background: var(--surface);
         border: 1px solid var(--line);
-        border-radius: 9px;
-        padding: 9px 12px;
+        border-radius: var(--r-md);
+        padding: 10px 16px;
+        min-width: 104px;
+      }
+      .stat b {
+        display: block;
+        font: 500 24px/1.1 var(--serif);
+        font-variant-numeric: tabular-nums;
+      }
+      .stat span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+
+      .cols {
+        display: grid;
+        grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .stack {
+        display: grid;
+        gap: 22px;
+        align-content: start;
+        min-width: 0;
+      }
+      .sticky {
+        position: sticky;
+        top: 24px;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        padding: 24px;
+        box-shadow: var(--shadow-1);
+        min-width: 0;
+      }
+      .card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: start;
+        gap: 16px;
+        flex-wrap: wrap;
+        margin-bottom: 14px;
+      }
+      .card-head p {
+        margin: 0;
+      }
+
+      /* reveal on scroll */
+      .reveal {
+        opacity: 0;
+        transform: translateY(14px);
+        transition:
+          opacity 0.55s var(--ease),
+          transform 0.55s var(--ease);
+        transition-delay: calc(var(--i, 0) * 70ms);
+      }
+      .reveal.in {
+        opacity: 1;
+        transform: none;
+      }
+
+      /* ==========================================================================
+   Controls
+   ========================================================================== */
+      .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font: 600 14px var(--sans);
+        padding: 9px 15px;
+        min-height: 38px;
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        background: var(--surface);
         color: var(--ink);
-        background: #fff;
-      }
-      button {
         cursor: pointer;
+        transition:
+          border-color 0.18s,
+          color 0.18s,
+          background 0.18s,
+          transform 0.12s,
+          box-shadow 0.18s;
       }
-      button:hover {
-        border-color: var(--blue);
-        color: var(--blue);
+      .btn:hover:not(:disabled) {
+        border-color: var(--accent);
+        color: var(--accent);
       }
-      button:disabled {
-        opacity: 0.5;
+      .btn:active:not(:disabled) {
+        transform: translateY(1px);
+      }
+      .btn:disabled {
+        opacity: 0.45;
         cursor: not-allowed;
       }
-      .primary {
-        background: var(--blue);
-        border-color: var(--blue);
-        color: #fff;
+      .btn.primary {
+        background: var(--accent);
+        border-color: var(--accent);
+        color: var(--accent-ink);
+        box-shadow: 0 6px 16px -8px var(--accent);
       }
-      .danger {
+      .btn.primary:hover:not(:disabled) {
+        color: var(--accent-ink);
+        filter: brightness(1.08);
+      }
+      .btn.danger {
         color: var(--red);
+      }
+      .btn.danger:hover:not(:disabled) {
+        border-color: var(--red);
+        color: var(--red);
+        background: var(--red-soft);
+      }
+      .btn.sm {
+        padding: 5px 11px;
+        min-height: 30px;
+        font-size: 13px;
+      }
+      .btn[aria-busy="true"] {
+        pointer-events: none;
+        opacity: 0.8;
+      }
+      .btn[aria-busy="true"]::before {
+        content: "";
+        width: 14px;
+        height: 14px;
+        border-radius: 50%;
+        border: 2px solid currentColor;
+        border-right-color: transparent;
+        animation: spin 0.7s linear infinite;
+      }
+      @keyframes spin {
+        to {
+          transform: rotate(360deg);
+        }
       }
       .button-row {
         display: flex;
-        gap: 9px;
+        gap: 10px;
         align-items: center;
         flex-wrap: wrap;
-        margin-top: 15px;
+        margin-top: 16px;
       }
-      .status {
-        min-height: 22px;
-        margin: 13px 0 0;
+
+      label {
+        display: grid;
+        gap: 6px;
         color: var(--muted);
+        font-size: 13px;
+        font-weight: 500;
       }
-      .status.error {
-        color: var(--red);
-        background: #fff0ee;
-        border-radius: 8px;
-        padding: 9px;
+      input,
+      select,
+      textarea {
+        font: inherit;
+        width: 100%;
+        color: var(--ink);
+        background: var(--surface);
+        border: 1px solid var(--line-strong);
+        border-radius: 10px;
+        padding: 9px 12px;
+        min-height: 40px;
+        transition:
+          border-color 0.18s,
+          box-shadow 0.18s;
+      }
+      textarea {
+        resize: vertical;
+        line-height: 1.5;
+        font-size: 13.5px;
+      }
+      input:hover:not(:disabled),
+      select:hover,
+      textarea:hover {
+        border-color: var(--muted);
+      }
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 24%, transparent);
+      }
+      input:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+        background: var(--surface-2);
+      }
+      input[type="range"] {
+        padding: 0;
+        min-height: 24px;
+        border: 0;
+        background: none;
+        accent-color: var(--accent);
+        cursor: pointer;
+        box-shadow: none;
+      }
+      .range-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+      }
+      output {
+        font: 600 13px var(--mono);
+        color: var(--ink);
+      }
+      .form-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+      .field-stack {
+        display: grid;
+        gap: 16px;
+      }
+
+      .status {
+        min-height: 0;
+        margin: 12px 0 0;
+        color: var(--muted);
+        font-size: 14px;
+      }
+      .status:empty {
+        display: none;
       }
       .status.ok {
         color: var(--green);
       }
-      .docs {
-        display: grid;
-        gap: 9px;
+      .status.ok::before {
+        content: "✓ ";
+        font-weight: 700;
       }
-      .history {
-        display: grid;
-        gap: 12px;
+      .status.error {
+        color: var(--red);
+        background: var(--red-soft);
+        border-radius: 10px;
+        padding: 9px 12px;
       }
-      .history-item {
+      .status.error::before {
+        content: "⚠ ";
+      }
+
+      .badge {
+        font: 600 11px var(--sans);
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--green);
+        background: var(--green-soft);
+        border-radius: 99px;
+        padding: 4px 10px;
+      }
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 5px 11px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 99px;
+        font-size: 12.5px;
+        color: var(--ink);
+        font-variant-numeric: tabular-nums;
+      }
+      .chip b {
+        color: var(--muted);
+        font-weight: 500;
+      }
+      .chips {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+
+      /* segmented control */
+      .seg-ctl {
+        display: inline-flex;
+        padding: 4px;
+        gap: 4px;
+        background: var(--surface-2);
         border: 1px solid var(--line);
         border-radius: 12px;
-        padding: 15px;
       }
-      .history-question {
-        font-weight: 700;
-        margin-bottom: 8px;
+      .seg-ctl button {
+        border: 0;
+        background: none;
+        padding: 8px 16px;
+        border-radius: 9px;
+        font: 600 14px var(--sans);
+        color: var(--muted);
+        cursor: pointer;
+        transition:
+          background 0.2s,
+          color 0.2s;
       }
-      .history-answer {
-        white-space: pre-wrap;
+      .seg-ctl button[aria-pressed="true"] {
+        background: var(--surface);
+        color: var(--ink);
+        box-shadow:
+          var(--shadow-1),
+          0 0 0 1px var(--line);
+      }
+
+      /* ==========================================================================
+   Documents
+   ========================================================================== */
+      .drop {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
+        text-align: center;
+        cursor: pointer;
+        padding: 34px 20px;
+        border: 1.5px dashed var(--line-strong);
+        border-radius: var(--r-md);
+        background: var(--surface-2);
+        transition:
+          border-color 0.2s,
+          background 0.2s,
+          transform 0.2s var(--ease);
+      }
+      .drop > * {
+        pointer-events: none;
+      }
+      .drop:hover,
+      .drop.over {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .drop.over {
+        transform: scale(1.01);
+      }
+      .drop .ic {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        align-items: center;
+        justify-content: center;
+        color: var(--accent);
+        margin-bottom: 4px;
+      }
+      .drop strong {
+        font-size: 16px;
+      }
+      .drop span.sub {
+        color: var(--muted);
+        font-size: 13px;
+      }
+      .drop[aria-busy="true"] {
+        opacity: 0.7;
+        cursor: progress;
+      }
+      .progress {
+        height: 3px;
+        border-radius: 3px;
+        background: var(--line);
+        overflow: hidden;
+        margin-top: 14px;
+      }
+      .progress::after {
+        content: "";
+        display: block;
+        width: 35%;
+        height: 100%;
+        background: var(--accent);
+        border-radius: 3px;
+        animation: slide 1.1s var(--ease) infinite;
+      }
+      @keyframes slide {
+        from {
+          transform: translateX(-110%);
+        }
+        to {
+          transform: translateX(300%);
+        }
+      }
+
+      .docs {
+        display: grid;
+        gap: 10px;
       }
       .doc {
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 14px;
+        padding: 13px 14px;
         border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        background: var(--surface);
+        animation: row-in 0.45s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 55ms);
+        transition:
+          border-color 0.2s,
+          box-shadow 0.2s,
+          transform 0.2s var(--ease),
+          opacity 0.22s;
+      }
+      .doc:hover {
+        border-color: var(--line-strong);
+        box-shadow: var(--shadow-2);
+        transform: translateY(-1px);
+      }
+      .doc.leaving {
+        opacity: 0;
+        transform: translateX(14px);
+      }
+      @keyframes row-in {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+        to {
+          opacity: 1;
+          transform: none;
+        }
+      }
+      .doc-ico {
+        width: 40px;
+        height: 40px;
         border-radius: 10px;
-        padding: 13px;
+        display: grid;
+        place-items: center;
+        background: var(--accent-soft);
+        color: var(--accent);
+        font: 700 10px var(--mono);
+        letter-spacing: 0.04em;
+        flex: none;
       }
       .doc-main {
         flex: 1;
         min-width: 0;
       }
       .doc-name {
-        font-weight: 700;
+        font-weight: 600;
         overflow: hidden;
         text-overflow: ellipsis;
         white-space: nowrap;
       }
       .doc-id {
         color: var(--muted);
-        font:
-          12px ui-monospace,
-          monospace;
+        font: 12px var(--mono);
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
       }
-      .badge {
-        font-size: 11px;
-        text-transform: uppercase;
-        color: var(--green);
-        background: #e7f7ef;
-        border-radius: 99px;
-        padding: 4px 8px;
-      }
+
       .empty {
+        display: grid;
+        justify-items: center;
+        gap: 6px;
         text-align: center;
         color: var(--muted);
-        padding: 20px;
+        padding: 30px 16px;
+        border: 1px dashed var(--line);
+        border-radius: var(--r-md);
       }
-      .sandbox-head {
+      .empty .ic {
+        color: var(--line-strong);
+      }
+      .empty .ic svg {
+        width: 32px;
+        height: 32px;
+      }
+      .empty b {
+        color: var(--ink);
+      }
+
+      .skel {
+        height: 66px;
+        border-radius: var(--r-md);
+        background: linear-gradient(
+          90deg,
+          var(--line) 25%,
+          var(--surface-2) 50%,
+          var(--line) 75%
+        );
+        background-size: 200% 100%;
+        animation: shimmer 1.4s linear infinite;
+      }
+      @keyframes shimmer {
+        to {
+          background-position: -200% 0;
+        }
+      }
+
+      .answer {
+        margin-top: 16px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        border-radius: var(--r-md);
+        padding: 16px 18px;
+        animation: row-in 0.4s var(--ease);
+      }
+      .answer-text {
+        white-space: pre-wrap;
+        margin: 0;
+      }
+      .sources {
+        margin: 14px 0 0;
+        padding: 12px 0 0;
+        border-top: 1px solid var(--line);
         display: flex;
-        justify-content: space-between;
-        gap: 18px;
-        align-items: end;
-        flex-wrap: wrap;
-      }
-      .sandbox-head label {
-        min-width: 280px;
-        flex: 1;
-      }
-      label {
-        display: grid;
-        gap: 5px;
-        color: var(--muted);
-        font-size: 13px;
-      }
-      select,
-      input {
-        width: 100%;
-      }
-      .pipeline {
-        display: grid;
-        grid-template-columns: repeat(6, 1fr);
         gap: 8px;
-        margin: 20px 0;
+        flex-wrap: wrap;
+        align-items: center;
       }
-      .stage {
-        border: 1px solid var(--line);
-        border-radius: 12px;
-        padding: 12px 10px;
-        min-height: 76px;
-        background: #fff;
-      }
-      .stage small {
-        display: block;
+      .sources small {
         color: var(--muted);
-        margin-top: 5px;
+        font-weight: 600;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-size: 11px;
       }
-      .stage.active {
-        border-color: var(--blue);
-        background: var(--soft);
+      .answer-actions {
+        margin-top: 12px;
       }
-      .stage.done {
-        border-color: #94d2b1;
-      }
-      .workspace {
+
+      .history {
         display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 18px;
+        gap: 14px;
       }
-      .workspace > section:first-child {
-        grid-column: 1 / -1;
-      }
-      #evidence-panel {
-        grid-column: 1;
-      }
-      #answer-panel {
-        grid-column: 2;
-        grid-row: 2;
-      }
-      .metric {
-        display: inline-block;
-        margin: 5px 8px 0 0;
-        padding: 7px 10px;
-        background: #f2f4f8;
-        border-radius: 8px;
-        font-size: 13px;
-      }
-      .result {
+      .history-item {
         border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 13px;
+        border-radius: var(--r-md);
+        padding: 16px 18px;
+        animation: row-in 0.4s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 45ms);
+      }
+      .history-question {
+        font-weight: 600;
+        margin-bottom: 8px;
+      }
+      .history-answer {
+        white-space: pre-wrap;
+        color: var(--ink);
+      }
+      .history-item time {
+        display: block;
         margin-top: 10px;
-      }
-      .result strong {
-        font-size: 13px;
-      }
-      .score {
-        float: right;
-        color: var(--blue);
+        color: var(--muted);
         font-size: 12px;
       }
-      .result p {
-        margin: 7px 0 0;
-        color: #455064;
+
+      /* ==========================================================================
+   Sandbox: live pipeline
+   ========================================================================== */
+      .sb-file {
+        display: flex;
+        gap: 14px;
+        align-items: center;
+        flex-wrap: wrap;
       }
-      .answer {
-        white-space: pre-wrap;
-        background: #f7f8fb;
-        border-radius: 10px;
-        padding: 14px;
-        margin-top: 12px;
+      .sb-drop {
+        flex: 1;
+        min-width: 260px;
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 14px 16px;
+        cursor: pointer;
+        border: 1.5px dashed var(--line-strong);
+        border-radius: var(--r-md);
+        background: var(--surface-2);
+        transition:
+          border-color 0.2s,
+          background 0.2s;
+      }
+      .sb-drop > * {
+        pointer-events: none;
+      }
+      .sb-drop:hover,
+      .sb-drop.over {
+        border-color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .sb-drop .ic {
+        color: var(--accent);
+      }
+      .sb-drop b {
+        display: block;
+        font-size: 14px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .sb-drop small {
+        color: var(--muted);
+      }
+      .sb-drop > div {
+        min-width: 0;
+      }
+
+      .stepper {
+        list-style: none;
+        margin: 4px 0 18px;
+        padding: 0;
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+      }
+      .step-wrap {
+        position: relative;
+      }
+      .step-wrap:not(:last-child)::after {
+        content: "";
+        position: absolute;
+        top: 19px;
+        left: calc(50% + 26px);
+        right: calc(-50% + 26px);
+        height: 2px;
+        background: var(--line);
+        border-radius: 2px;
+      }
+      .step-wrap:not(:last-child)::before {
+        content: "";
+        position: absolute;
+        z-index: 1;
+        top: 19px;
+        left: calc(50% + 26px);
+        right: calc(-50% + 26px);
+        height: 2px;
+        background: var(--green);
+        border-radius: 2px;
+        transform: scaleX(0);
+        transform-origin: left;
+        transition: transform 0.6s var(--ease);
+      }
+      .step-wrap.done:not(:last-child)::before {
+        transform: scaleX(1);
+      }
+      .step {
+        display: grid;
+        justify-items: center;
+        gap: 2px;
+        width: 100%;
+        border: 0;
+        background: none;
+        padding: 0 4px 6px;
+        font: inherit;
+        color: var(--muted);
+        cursor: default;
+      }
+      .step:not(:disabled) {
+        cursor: pointer;
+      }
+      .dot {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        display: grid;
+        place-items: center;
+        font: 600 14px var(--mono);
+        border: 1.5px solid var(--line-strong);
+        background: var(--surface);
+        color: var(--muted);
+        margin-bottom: 6px;
+        transition: all 0.3s var(--ease);
+        position: relative;
+      }
+      .dot .ic svg {
+        width: 18px;
+        height: 18px;
+        stroke-width: 2.4;
+      }
+      .step-name {
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--ink);
+      }
+      .step-state {
+        font-size: 12px;
+      }
+      .step-wrap.active .dot {
+        border-color: var(--accent);
+        color: var(--accent);
+        background: var(--accent-soft);
+      }
+      .step-wrap.active:not(.busy) .dot::after {
+        content: "";
+        position: absolute;
+        inset: -5px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        opacity: 0;
+        animation: pulse 2s var(--ease) infinite;
+      }
+      @keyframes pulse {
+        0% {
+          transform: scale(0.85);
+          opacity: 0.55;
+        }
+        100% {
+          transform: scale(1.2);
+          opacity: 0;
+        }
+      }
+      .step-wrap.done .dot {
+        background: var(--green);
+        border-color: var(--green);
+        color: var(--surface);
+      }
+      .step-wrap.viewing .step-name {
+        text-decoration: underline;
+        text-decoration-color: var(--accent);
+        text-underline-offset: 4px;
+        text-decoration-thickness: 2px;
+      }
+      .step:not(:disabled):hover .dot {
+        transform: translateY(-2px);
+        box-shadow: var(--shadow-2);
+      }
+      .spin {
+        width: 16px;
+        height: 16px;
+        border-radius: 50%;
+        border: 2px solid var(--accent);
+        border-right-color: transparent;
+        animation: spin 0.7s linear infinite;
+      }
+
+      .workspace {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+        gap: 22px;
+      }
+      .workspace .wide {
+        grid-column: 1 / -1;
+      }
+      .metrics {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        margin: 12px 0;
+      }
+      .metric {
+        padding: 5px 11px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 8px;
+        font-size: 13px;
+        font-variant-numeric: tabular-nums;
+      }
+      .viz {
+        margin: 14px 0;
+        animation: row-in 0.4s var(--ease);
+      }
+      .viz:empty {
+        display: none;
+      }
+      details {
+        margin-top: 10px;
+      }
+      summary {
+        cursor: pointer;
+        font-weight: 600;
+        font-size: 14px;
+        color: var(--muted);
+        padding: 4px 0;
+      }
+      summary:hover {
+        color: var(--accent);
       }
       .technical {
         white-space: pre-wrap;
         word-break: break-word;
-        background: #f7f8fb;
-        border-radius: 8px;
-        padding: 10px;
-        font:
-          12px/1.5 ui-monospace,
-          monospace;
-        max-height: 260px;
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 12px;
+        margin-top: 8px;
+        font: 12px/1.55 var(--mono);
+        max-height: 280px;
         overflow: auto;
       }
-      [hidden] {
-        display: none !important;
+
+      .pages {
+        display: flex;
+        gap: 6px;
+        align-items: flex-end;
+        height: 76px;
+        padding-bottom: 2px;
       }
-      @media (max-width: 800px) {
-        .settings-grid {
+      .pg {
+        flex: 1;
+        min-width: 4px;
+        max-width: 28px;
+        border-radius: 4px 4px 2px 2px;
+        background: var(--accent);
+        opacity: 0.8;
+        transform-origin: bottom;
+        animation: grow 0.6s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 25ms);
+      }
+      @keyframes grow {
+        from {
+          transform: scaleY(0);
+        }
+        to {
+          transform: scaleY(1);
+        }
+      }
+      .chunkbar {
+        display: flex;
+        gap: 2px;
+        height: 34px;
+      }
+      .cb {
+        flex: 1 1 0;
+        min-width: 2px;
+        border: 0;
+        padding: 0;
+        border-radius: 4px;
+        background: hsl(var(--hue) 62% 52% / 0.85);
+        cursor: pointer;
+        transition:
+          transform 0.15s,
+          filter 0.15s;
+        animation: grow 0.5s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 12ms);
+        transform-origin: bottom;
+      }
+      .cb:hover {
+        transform: scaleY(1.18);
+      }
+      .cb[aria-current="true"] {
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+      }
+      .quote {
+        margin-top: 10px;
+        border-left: 3px solid var(--accent);
+        background: var(--surface-2);
+        padding: 10px 14px;
+        border-radius: 0 10px 10px 0;
+        font-size: 13.5px;
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 220px;
+        overflow: auto;
+      }
+      .quote small {
+        display: block;
+        color: var(--muted);
+        margin-bottom: 4px;
+        font-weight: 600;
+      }
+      canvas.heat {
+        width: 100%;
+        height: auto;
+        image-rendering: pixelated;
+        border-radius: 8px;
+        border: 1px solid var(--line);
+        display: block;
+      }
+      .legend {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        color: var(--muted);
+        font-size: 12px;
+        margin-top: 6px;
+        flex-wrap: wrap;
+      }
+
+      .result {
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        padding: 13px 15px;
+        margin-top: 12px;
+        animation: row-in 0.4s var(--ease) both;
+        animation-delay: calc(var(--i, 0) * 60ms);
+        transition: border-color 0.2s;
+      }
+      .result:hover {
+        border-color: var(--accent);
+      }
+      .result header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        font-size: 13px;
+      }
+      .result header strong {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
+      .score {
+        font: 600 12px var(--mono);
+        color: var(--accent);
+      }
+      .bar {
+        height: 4px;
+        border-radius: 4px;
+        background: var(--line);
+        margin: 8px 0;
+        overflow: hidden;
+      }
+      .bar i {
+        display: block;
+        height: 100%;
+        background: var(--accent);
+        border-radius: 4px;
+        width: 0;
+        transition: width 0.7s var(--ease);
+      }
+      .result p {
+        margin: 0;
+        color: var(--muted);
+        font-size: 13.5px;
+        word-break: break-word;
+      }
+      mark {
+        background: var(--amber-soft);
+        color: inherit;
+        border-radius: 3px;
+        padding: 0 2px;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 35%, transparent);
+      }
+
+      /* ==========================================================================
+   Sandbox: chunking lab
+   ========================================================================== */
+      .lab-grid {
+        display: grid;
+        grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
+        gap: 22px;
+        align-items: start;
+      }
+      .lab-side {
+        position: sticky;
+        top: 24px;
+      }
+      .stat-row {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+        margin-bottom: 16px;
+      }
+      .stat-row div {
+        background: var(--surface-2);
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 10px 12px;
+      }
+      .stat-row b {
+        display: block;
+        font: 500 20px/1.15 var(--serif);
+        font-variant-numeric: tabular-nums;
+      }
+      .stat-row span {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      .playbar {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+        margin-bottom: 14px;
+      }
+      .playbar .speed {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        margin-left: auto;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .playbar .speed input {
+        width: 110px;
+      }
+      .strip {
+        position: relative;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        border-radius: var(--r-md);
+        padding: 12px;
+        overflow: hidden;
+      }
+      .lanes {
+        position: relative;
+        height: calc(var(--lanes, 1) * 18px);
+        min-height: 18px;
+      }
+      .seg {
+        position: absolute;
+        height: 14px;
+        padding: 0;
+        border: 0;
+        border-radius: 4px;
+        background: hsl(var(--hue) 62% 52% / 0.85);
+        cursor: pointer;
+        transition:
+          opacity 0.35s,
+          transform 0.2s,
+          box-shadow 0.2s;
+      }
+      .seg:hover {
+        transform: scaleY(1.35);
+        z-index: 3;
+      }
+      .seg.pending {
+        opacity: 0.1;
+      }
+      .seg.sel {
+        outline: 2px solid var(--ink);
+        outline-offset: 1px;
+        z-index: 4;
+      }
+      .seg.hit {
+        box-shadow: 0 0 0 2px var(--amber);
+        z-index: 2;
+      }
+      .marker {
+        position: absolute;
+        top: -2px;
+        bottom: -2px;
+        border: 2px solid var(--amber);
+        border-radius: 4px;
+        pointer-events: none;
+        z-index: 5;
+        background: color-mix(in srgb, var(--amber) 22%, transparent);
+      }
+      .ruler {
+        display: flex;
+        justify-content: space-between;
+        color: var(--muted);
+        font: 11px var(--mono);
+        margin-top: 8px;
+      }
+      .readout {
+        min-height: 22px;
+        margin: 10px 0 0;
+        font-size: 13px;
+        color: var(--muted);
+      }
+      .inspector {
+        margin-top: 12px;
+        border: 1px solid var(--line);
+        border-radius: var(--r-md);
+        padding: 14px 16px;
+        background: var(--surface);
+      }
+      .inspector header {
+        display: flex;
+        justify-content: space-between;
+        gap: 10px;
+        flex-wrap: wrap;
+        font-size: 13px;
+        margin-bottom: 8px;
+      }
+      .inspector .body {
+        font: 13px/1.65 var(--mono);
+        white-space: pre-wrap;
+        word-break: break-word;
+        max-height: 240px;
+        overflow: auto;
+      }
+      .ov-prev,
+      .ov-next {
+        background: var(--amber-soft);
+        border-radius: 3px;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 40%, transparent);
+      }
+      .key {
+        display: flex;
+        gap: 14px;
+        flex-wrap: wrap;
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 10px;
+      }
+      .key i {
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border-radius: 3px;
+        vertical-align: -2px;
+        margin-right: 5px;
+      }
+      .verdict {
+        display: flex;
+        gap: 12px;
+        align-items: flex-start;
+        padding: 12px 14px;
+        border-radius: var(--r-md);
+        margin-top: 14px;
+        font-size: 14px;
+        border: 1px solid var(--line);
+        background: var(--surface-2);
+        transition:
+          background 0.25s,
+          border-color 0.25s;
+      }
+      .verdict.good {
+        background: var(--green-soft);
+        border-color: color-mix(in srgb, var(--green) 40%, transparent);
+        color: var(--green);
+      }
+      .verdict.bad {
+        background: var(--red-soft);
+        border-color: color-mix(in srgb, var(--red) 40%, transparent);
+        color: var(--red);
+      }
+      .verdict b {
+        display: block;
+      }
+      .verdict span {
+        color: var(--ink);
+      }
+      .two {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+      }
+
+      /* dialog + toasts */
+      dialog {
+        border: 1px solid var(--line);
+        border-radius: var(--r-lg);
+        background: var(--surface);
+        color: var(--ink);
+        padding: 26px;
+        max-width: 420px;
+        width: calc(100% - 40px);
+        box-shadow: var(--shadow-2);
+      }
+      dialog::backdrop {
+        background: rgba(10, 12, 18, 0.5);
+        backdrop-filter: blur(2px);
+      }
+      dialog[open] {
+        animation: panel-in 0.25s var(--ease);
+      }
+      dialog h2 {
+        font: 500 22px var(--serif);
+      }
+      dialog p {
+        color: var(--muted);
+      }
+      dialog .button-row {
+        justify-content: flex-end;
+      }
+      .toasts {
+        position: fixed;
+        right: 20px;
+        bottom: 20px;
+        display: grid;
+        gap: 10px;
+        z-index: 60;
+        pointer-events: none;
+      }
+      .toast {
+        pointer-events: auto;
+        display: flex;
+        gap: 10px;
+        align-items: center;
+        padding: 12px 16px;
+        border-radius: 12px;
+        background: var(--ink);
+        color: var(--bg);
+        box-shadow: var(--shadow-2);
+        font-size: 14px;
+        max-width: 360px;
+        animation: panel-in 0.3s var(--ease);
+      }
+      .toast.error {
+        background: var(--red);
+        color: #fff;
+      }
+      .toast.out {
+        opacity: 0;
+        transform: translateY(8px);
+        transition: all 0.25s;
+      }
+
+      /* ==========================================================================
+   Responsive
+   ========================================================================== */
+      @media (max-width: 1080px) {
+        .cols,
+        .lab-grid {
           grid-template-columns: 1fr;
         }
-        .pipeline {
-          grid-template-columns: repeat(3, 1fr);
+        .sticky,
+        .lab-side {
+          position: static;
+        }
+      }
+      @media (max-width: 860px) {
+        .app {
+          grid-template-columns: 1fr;
+        }
+        .rail {
+          position: fixed;
+          inset: auto 0 0 0;
+          height: auto;
+          z-index: 40;
+          flex-direction: row;
+          padding: 6px 8px calc(6px + env(safe-area-inset-bottom));
+          border-right: 0;
+          border-top: 1px solid var(--line);
+          background: color-mix(in srgb, var(--surface) 94%, transparent);
+          backdrop-filter: blur(10px);
+        }
+        .brand,
+        .rail-foot {
+          display: none;
+        }
+        .tabs {
+          flex-direction: row;
+          width: 100%;
+        }
+        .tab {
+          flex: 1;
+          flex-direction: column;
+          gap: 2px;
+          padding: 7px 4px;
+          font-size: 11.5px;
+          text-align: center;
+          justify-content: center;
+        }
+        .tab[aria-selected="true"]::before {
+          display: none;
+        }
+        main {
+          padding: 28px 18px calc(96px + env(safe-area-inset-bottom));
+        }
+        .toasts {
+          bottom: calc(86px + env(safe-area-inset-bottom));
+          right: 14px;
+          left: 14px;
         }
         .workspace {
           grid-template-columns: 1fr;
         }
-        #evidence-panel,
-        #answer-panel {
-          grid-column: 1;
-          grid-row: auto;
-        }
       }
-      @media (max-width: 500px) {
-        .pipeline {
+      @media (max-width: 700px) {
+        .stepper {
+          grid-template-columns: repeat(3, 1fr);
+          row-gap: 14px;
+        }
+        .step-wrap::after,
+        .step-wrap::before {
+          display: none !important;
+        }
+        .form-grid,
+        .two {
+          grid-template-columns: 1fr;
+        }
+        .stat-row {
           grid-template-columns: repeat(2, 1fr);
         }
+        .card {
+          padding: 18px;
+        }
+        .playbar .speed {
+          margin-left: 0;
+          width: 100%;
+        }
+      }
+      @media (max-width: 480px) {
         .doc {
-          align-items: flex-start;
           flex-wrap: wrap;
+        }
+        .doc-main {
+          flex-basis: calc(100% - 60px);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        html {
+          scroll-behavior: auto;
+        }
+        *,
+        *::before,
+        *::after {
+          animation-duration: 0.001ms !important;
+          animation-iteration-count: 1 !important;
+          transition-duration: 0.001ms !important;
+          transition-delay: 0ms !important;
+        }
+        .reveal {
+          opacity: 1;
+          transform: none;
         }
       }
     </style>
   </head>
   <body>
-    <div class="shell">
-      <header>
-        <h1>Knowledge Base</h1>
-        <p class="muted">
-          Index documents, inspect the retrieval pipeline, and ask grounded
-          questions.
-        </p>
-      </header>
-      <nav class="tabs" role="tablist">
-        <button role="tab" aria-selected="true" id="documents-tab">
-          Documents</button
-        ><button role="tab" aria-selected="false" id="sandbox-tab">
-          Sandbox
-        </button><button role="tab" aria-selected="false" id="history-tab">
-          Chat History
-        </button><button role="tab" aria-selected="false" id="settings-tab">
-          Settings
-        </button>
-      </nav>
-      <main>
-        <section id="documents-panel" class="panel">
-          <section class="card">
-            <h2>Add a document</h2>
-            <p class="muted">
-              Upload once. Chunks and embeddings are reused everywhere else.
-            </p>
-            <div class="drop" id="drop" role="button" tabindex="0">
-              <strong>Drop a PDF or DOCX here</strong
-              ><span>or click to browse · max 20 MB</span>
-            </div>
-            <input id="file" type="file" accept=".pdf,.docx" hidden />
-            <p id="upload-status" class="status" role="status"></p>
-          </section>
-          <section class="card">
-            <h2>Indexed documents</h2>
-            <div id="documents" class="docs">
-              <p class="empty">Loading documents…</p>
-            </div>
-            <p id="list-status" class="status"></p>
-          </section>
-          <section class="card">
-            <h2>Ask your knowledge base</h2>
-            <label
-              >Question<input
-                id="question"
-                placeholder="e.g. What is the retention policy?"
-            /></label>
-            <div class="button-row">
-              <button class="primary" id="ask">Ask question</button>
-            </div>
-            <p id="chat-status" class="status"></p>
-            <div id="answer" class="answer" hidden></div>
-          </section>
-        </section>
-        <section id="sandbox-panel" class="panel" hidden>
-          <section class="card">
-            <div class="sandbox-head">
-              <div>
-                <h2>Pipeline sandbox</h2>
-                <p class="muted">Upload a file and run every stage on fresh data. Nothing is saved to Documents.</p>
-              </div>
-              <button id="sandbox-file" class="primary">Choose sandbox file</button>
-              <span id="sandbox-name" class="muted">No file selected</span>
-              <input id="sandbox-input" type="file" accept=".pdf,.docx" hidden />
-            </div>
-            <p id="sandbox-status" class="status" role="status"></p>
-          </section>
-          <section class="card">
-            <div class="pipeline" id="pipeline"></div>
-            <div class="button-row">
-              <button id="run-next" class="primary" disabled>
-                Run next stage</button
-              ><button id="reset">Reset</button>
-            </div>
-          </section>
-          <section class="workspace">
-            <section class="card">
-              <h2 id="stage-title">Choose a sandbox file</h2>
-              <p id="stage-summary" class="muted">
-                Each stage explains what happened and reuses cached work where
-                possible.
+    <a class="skip" href="#main">Skip to content</a>
+    <div class="app">
+      <aside class="rail">
+        <div class="brand">
+          <div class="brand-mark" aria-hidden="true">
+            <span class="ic"
+              ><svg viewBox="0 0 24 24">
+                <path d="M12 3l9 5-9 5-9-5z" />
+                <path d="M3 13l9 5 9-5" /></svg
+            ></span>
+          </div>
+          <div><b>Knowledge Base</b><small>Grounded retrieval</small></div>
+        </div>
+        <nav class="tabs" role="tablist" aria-label="Sections">
+          <button
+            class="tab"
+            role="tab"
+            id="documents-tab"
+            aria-controls="documents-panel"
+            aria-selected="true"
+          >
+            <span class="ic"
+              ><svg viewBox="0 0 24 24">
+                <path
+                  d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"
+                />
+                <path d="M14 3v5h5" /></svg></span
+            >Documents
+          </button>
+          <button
+            class="tab"
+            role="tab"
+            id="sandbox-tab"
+            aria-controls="sandbox-panel"
+            aria-selected="false"
+          >
+            <span class="ic"
+              ><svg viewBox="0 0 24 24">
+                <path
+                  d="M9 3h6M10 3v6l-5.5 9.5A1.5 1.5 0 0 0 5.8 21h12.4a1.5 1.5 0 0 0 1.3-2.5L14 9V3"
+                />
+                <path d="M7.5 15h9" /></svg></span
+            >Sandbox
+          </button>
+          <button
+            class="tab"
+            role="tab"
+            id="history-tab"
+            aria-controls="history-panel"
+            aria-selected="false"
+          >
+            <span class="ic"
+              ><svg viewBox="0 0 24 24">
+                <path
+                  d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"
+                /></svg></span
+            >Chat History
+          </button>
+          <button
+            class="tab"
+            role="tab"
+            id="settings-tab"
+            aria-controls="settings-panel"
+            aria-selected="false"
+          >
+            <span class="ic"
+              ><svg viewBox="0 0 24 24">
+                <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                <circle cx="16" cy="7" r="2" />
+                <circle cx="8" cy="17" r="2" /></svg></span
+            >Settings
+          </button>
+        </nav>
+        <div class="rail-foot">
+          <div class="rail-meta" id="rail-meta"></div>
+          <button
+            class="btn sm"
+            id="theme-toggle"
+            type="button"
+            aria-label="Toggle light and dark theme"
+          >
+            Toggle theme
+          </button>
+        </div>
+      </aside>
+
+      <main id="main">
+        <!-- ======================= Documents ======================= -->
+        <section
+          id="documents-panel"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="documents-tab"
+        >
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">Library</p>
+              <h1 class="display">Documents</h1>
+              <p class="lede">
+                Index documents, inspect the retrieval pipeline, and ask
+                grounded questions.
               </p>
-              <div id="metrics"></div>
-              <details>
-                <summary>Technical details</summary>
-                <div id="technical" class="technical">No output yet.</div>
-              </details>
+            </div>
+            <div class="stats">
+              <div class="stat">
+                <b id="stat-docs">0</b><span>Indexed documents</span>
+              </div>
+            </div>
+          </header>
+          <div class="cols">
+            <div class="stack">
+              <section class="card reveal">
+                <h2>Add a document</h2>
+                <p class="muted">
+                  Upload once. Chunks and embeddings are reused everywhere else.
+                </p>
+                <div
+                  class="drop"
+                  id="drop"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Upload a PDF or DOCX file"
+                >
+                  <span class="ic"
+                    ><svg viewBox="0 0 24 24">
+                      <path d="M12 16V4M7 9l5-5 5 5" />
+                      <path d="M5 20h14" /></svg
+                  ></span>
+                  <strong>Drop a PDF or DOCX here</strong>
+                  <span class="sub">or click to browse · max 20 MB</span>
+                </div>
+                <div class="progress" id="upload-progress" hidden></div>
+                <input id="file" type="file" accept=".pdf,.docx" hidden />
+                <p id="upload-status" class="status" role="status"></p>
+              </section>
+              <section class="card reveal" style="--i: 1">
+                <h2>Indexed documents</h2>
+                <div id="documents" class="docs" aria-live="polite">
+                  <div class="skel"></div>
+                  <div class="skel"></div>
+                </div>
+                <p id="list-status" class="status" role="status"></p>
+              </section>
+            </div>
+            <section class="card reveal sticky" style="--i: 2">
+              <h2>Ask your knowledge base</h2>
+              <p class="muted">
+                Answers are generated from the most relevant chunks and cite
+                their sources.
+              </p>
+              <form id="ask-form" class="field-stack" style="margin-top: 14px">
+                <label for="question"
+                  >Question<input
+                    id="question"
+                    placeholder="e.g. What is the retention policy?"
+                    autocomplete="off"
+                /></label>
+                <div class="button-row" style="margin: 0">
+                  <button class="btn primary" id="ask" type="submit">
+                    Ask question
+                  </button>
+                </div>
+              </form>
+              <p id="chat-status" class="status" role="status"></p>
+              <div id="answer" class="answer" hidden></div>
             </section>
-            <section id="evidence-panel" class="card">
-              <h2>Evidence</h2>
-              <label
-                >Question<input
-                  id="sandbox-question"
-                  placeholder="Ask a question about this document"
-                  disabled
-              /></label>
-              <div class="button-row">
-                <button id="search" disabled>Search evidence</button
-                ><button id="generate" class="primary" disabled>
-                  Generate answer
+          </div>
+        </section>
+
+        <!-- ======================= Sandbox ======================= -->
+        <section
+          id="sandbox-panel"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="sandbox-tab"
+          hidden
+        >
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">Playground</p>
+              <h1 class="display">Pipeline sandbox</h1>
+              <p class="lede">
+                Run every retrieval stage on a fresh file without touching
+                Documents, or experiment with chunking and ranking instantly in
+                the lab.
+              </p>
+            </div>
+            <div class="seg-ctl" role="group" aria-label="Sandbox mode">
+              <button type="button" id="seg-live" aria-pressed="true">
+                Live pipeline
+              </button>
+              <button type="button" id="seg-lab" aria-pressed="false">
+                Chunking lab
+              </button>
+            </div>
+          </header>
+
+          <!-- Live pipeline -->
+          <div id="view-live" class="panel">
+            <section class="card">
+              <div class="card-head">
+                <div>
+                  <h2>Sandbox file</h2>
+                  <p class="muted">
+                    Upload a file and run every stage on fresh data. Nothing is
+                    saved to Documents.
+                  </p>
+                </div>
+                <button type="button" class="btn sm" id="goto-settings">
+                  Edit parameters
                 </button>
               </div>
-              <div id="results"></div>
-            </section>
-            <section id="answer-panel" class="card">
-              <h2>Answer</h2>
-              <div id="sandbox-answer" class="answer" hidden></div>
-            </section>
-          </section>
-        </section>
-        <section id="history-panel" class="panel" hidden>
-          <section class="card">
-            <div class="sandbox-head">
-              <div>
-                <h2>Chat history</h2>
-                <p class="muted">Your latest grounded questions and answers.</p>
+              <div class="sb-file">
+                <div
+                  class="sb-drop"
+                  id="sb-drop"
+                  role="button"
+                  tabindex="0"
+                  aria-label="Choose sandbox file"
+                >
+                  <span class="ic"
+                    ><svg viewBox="0 0 24 24">
+                      <path
+                        d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"
+                      />
+                      <path d="M14 3v5h5" /></svg
+                  ></span>
+                  <div>
+                    <b id="sandbox-name">No file selected</b
+                    ><small>PDF or DOCX · click or drop · max 20 MB</small>
+                  </div>
+                </div>
+                <input
+                  id="sandbox-input"
+                  type="file"
+                  accept=".pdf,.docx"
+                  hidden
+                />
               </div>
-              <button id="history-clear" class="danger">Clear history</button>
+              <div
+                class="chips"
+                id="pipe-params"
+                style="margin-top: 14px"
+                aria-label="Current pipeline parameters"
+              ></div>
+              <p id="sandbox-status" class="status" role="status"></p>
+            </section>
+
+            <section class="card">
+              <ol
+                class="stepper"
+                id="stepper"
+                aria-label="Pipeline stages"
+              ></ol>
+              <div class="button-row" style="margin-top: 4px">
+                <button
+                  type="button"
+                  id="run-next"
+                  class="btn primary"
+                  disabled
+                >
+                  Run next stage
+                </button>
+                <button type="button" id="run-auto" class="btn" disabled>
+                  Run to index
+                </button>
+                <button type="button" id="pause-auto" class="btn" hidden>
+                  Pause after this stage
+                </button>
+                <button type="button" id="reset" class="btn">Reset</button>
+              </div>
+            </section>
+
+            <section class="workspace">
+              <section class="card wide">
+                <h2 id="stage-title">Choose a sandbox file</h2>
+                <p id="stage-summary" class="muted">
+                  Each stage explains what happened and reuses cached work where
+                  possible. Select a completed stage above to revisit its
+                  output.
+                </p>
+                <div id="metrics" class="metrics"></div>
+                <div id="viz" class="viz"></div>
+                <details>
+                  <summary>Technical details</summary>
+                  <div id="technical" class="technical">No output yet.</div>
+                </details>
+              </section>
+              <section id="evidence-panel" class="card">
+                <h2>Evidence</h2>
+                <p class="muted">Available once the index is built.</p>
+                <label for="sandbox-question" style="margin-top: 12px"
+                  >Question<input
+                    id="sandbox-question"
+                    placeholder="Ask a question about this document"
+                    disabled
+                    autocomplete="off"
+                /></label>
+                <div class="button-row">
+                  <button type="button" id="search" class="btn" disabled>
+                    Search evidence
+                  </button>
+                  <button
+                    type="button"
+                    id="generate"
+                    class="btn primary"
+                    disabled
+                  >
+                    Generate answer
+                  </button>
+                </div>
+                <div id="results" aria-live="polite">
+                  <p class="hint">No evidence yet.</p>
+                </div>
+              </section>
+              <section id="answer-panel" class="card">
+                <h2>Answer</h2>
+                <p class="muted">
+                  Generated only from the evidence on the left.
+                </p>
+                <div id="sandbox-answer" class="answer" hidden></div>
+              </section>
+            </section>
+          </div>
+
+          <!-- Chunking lab -->
+          <div id="view-lab" hidden>
+            <div class="lab-grid">
+              <div class="stack lab-side">
+                <section class="card">
+                  <h2>Source text</h2>
+                  <p class="muted">
+                    Edit it, load a sample, or bring in text from your sandbox
+                    file.
+                  </p>
+                  <div class="field-stack" style="margin-top: 14px">
+                    <label for="lab-sample"
+                      >Sample<select id="lab-sample"></select
+                    ></label>
+                    <label for="lab-text"
+                      >Text<textarea
+                        id="lab-text"
+                        rows="8"
+                        spellcheck="false"
+                      ></textarea>
+                    </label>
+                  </div>
+                  <div class="button-row">
+                    <button
+                      type="button"
+                      id="lab-use-extract"
+                      class="btn sm"
+                      disabled
+                      title="Run the Extract stage in the live pipeline first"
+                    >
+                      Use extracted file text
+                    </button>
+                    <button type="button" id="lab-load" class="btn sm">
+                      Load .txt / .md
+                    </button>
+                    <input
+                      id="lab-file"
+                      type="file"
+                      accept=".txt,.md,text/plain"
+                      hidden
+                    />
+                  </div>
+                  <p class="hint" id="lab-note"></p>
+                </section>
+                <section class="card">
+                  <h2>Chunker</h2>
+                  <div class="field-stack" style="margin-top: 14px">
+                    <div>
+                      <div class="range-row">
+                        <label for="lab-size">Chunk size (characters)</label
+                        ><output id="lab-size-out" for="lab-size"></output>
+                      </div>
+                      <input
+                        id="lab-size"
+                        type="range"
+                        min="200"
+                        max="2000"
+                        step="10"
+                      />
+                    </div>
+                    <div>
+                      <div class="range-row">
+                        <label for="lab-overlap">Chunk overlap</label
+                        ><output
+                          id="lab-overlap-out"
+                          for="lab-overlap"
+                        ></output>
+                      </div>
+                      <input
+                        id="lab-overlap"
+                        type="range"
+                        min="0"
+                        max="180"
+                        step="10"
+                      />
+                    </div>
+                    <label for="lab-mode"
+                      >Split strategy<select id="lab-mode">
+                        <option value="chars">Fixed characters</option>
+                        <option value="sentence">Sentence-aware</option>
+                      </select></label
+                    >
+                  </div>
+                  <div class="button-row">
+                    <button type="button" id="lab-apply" class="btn primary">
+                      Use in live pipeline
+                    </button>
+                  </div>
+                  <p class="hint">
+                    Applies chunk size and overlap to the settings used by the
+                    live pipeline. The lab models the chunker locally; the
+                    server's chunker may differ in detail.
+                  </p>
+                </section>
+              </div>
+
+              <div class="stack">
+                <section class="card">
+                  <div class="card-head">
+                    <div>
+                      <h2>Chunk map</h2>
+                      <p class="muted">
+                        Each bar is a chunk positioned over the source text.
+                        Stacked bars overlap.
+                      </p>
+                    </div>
+                  </div>
+                  <div class="stat-row" aria-live="polite">
+                    <div><b id="ls-count">0</b><span>Chunks</span></div>
+                    <div><b id="ls-avg">0</b><span>Avg. characters</span></div>
+                    <div>
+                      <b id="ls-redundancy">0%</b><span>Duplicated text</span>
+                    </div>
+                    <div>
+                      <b id="ls-length">0</b><span>Source characters</span>
+                    </div>
+                  </div>
+                  <div class="playbar">
+                    <button type="button" id="lab-back" class="btn sm">
+                      ◀ Back
+                    </button>
+                    <button type="button" id="lab-play" class="btn sm primary">
+                      ▶ Play
+                    </button>
+                    <button type="button" id="lab-step" class="btn sm">
+                      Step ▶
+                    </button>
+                    <button type="button" id="lab-reset" class="btn sm">
+                      Reset
+                    </button>
+                    <label class="speed" for="lab-speed"
+                      >Speed<input
+                        id="lab-speed"
+                        type="range"
+                        min="1"
+                        max="10"
+                        value="6"
+                    /></label>
+                  </div>
+                  <div class="strip">
+                    <div
+                      class="lanes"
+                      id="strip"
+                      role="group"
+                      aria-label="Chunks over the source text. Use arrow keys to move between chunks."
+                    ></div>
+                    <div class="ruler">
+                      <span>0</span><span id="ruler-end"></span>
+                    </div>
+                  </div>
+                  <p class="readout" id="strip-readout">
+                    Hover or focus a chunk to inspect it.
+                    <span id="lab-counter"></span>
+                  </p>
+                  <div class="inspector" id="inspector"></div>
+                  <div class="key">
+                    <span
+                      ><i
+                        style="
+                          background: var(--amber-soft);
+                          box-shadow: 0 0 0 1px var(--amber);
+                        "
+                      ></i
+                      >Text shared with a neighbouring chunk</span
+                    ><span
+                      ><i style="background: var(--accent)"></i>Chunk (colour is
+                      index only)</span
+                    >
+                  </div>
+                </section>
+
+                <section class="card">
+                  <h2>Boundary check</h2>
+                  <p class="muted">
+                    Does your key fact survive chunking intact? Chunks that cut
+                    a sentence in half lose retrievable meaning.
+                  </p>
+                  <div class="two" style="margin-top: 14px">
+                    <label for="lab-phrase"
+                      >Key phrase to keep whole<input
+                        id="lab-phrase"
+                        autocomplete="off"
+                    /></label>
+                    <div style="display: flex; align-items: end">
+                      <button type="button" id="lab-suggest" class="btn">
+                        Find smallest working overlap
+                      </button>
+                    </div>
+                  </div>
+                  <div class="verdict" id="lab-verdict" role="status"></div>
+                </section>
+
+                <section class="card">
+                  <h2>Retrieval test</h2>
+                  <p class="muted">
+                    Rank chunks with BM25 keyword scoring, computed in your
+                    browser. Compare it with the live pipeline's embedding
+                    search to see where meaning beats keywords.
+                  </p>
+                  <div class="field-stack" style="margin-top: 14px">
+                    <label for="lab-query"
+                      >Question<input id="lab-query" autocomplete="off"
+                    /></label>
+                    <div class="two">
+                      <div>
+                        <div class="range-row">
+                          <label for="lab-k1">Term saturation (k1)</label
+                          ><output id="lab-k1-out" for="lab-k1"></output>
+                        </div>
+                        <input
+                          id="lab-k1"
+                          type="range"
+                          min="0.2"
+                          max="3"
+                          step="0.1"
+                          value="1.5"
+                        />
+                      </div>
+                      <div>
+                        <div class="range-row">
+                          <label for="lab-b">Length normalisation (b)</label
+                          ><output id="lab-b-out" for="lab-b"></output>
+                        </div>
+                        <input
+                          id="lab-b"
+                          type="range"
+                          min="0"
+                          max="1"
+                          step="0.05"
+                          value="0.75"
+                        />
+                      </div>
+                    </div>
+                    <div>
+                      <div class="range-row">
+                        <label for="lab-topk">Results to show</label
+                        ><output id="lab-topk-out" for="lab-topk"></output>
+                      </div>
+                      <input
+                        id="lab-topk"
+                        type="range"
+                        min="1"
+                        max="10"
+                        step="1"
+                        value="3"
+                      />
+                    </div>
+                  </div>
+                  <div id="lab-results" aria-live="polite"></div>
+                </section>
+              </div>
             </div>
+          </div>
+        </section>
+
+        <!-- ======================= History ======================= -->
+        <section
+          id="history-panel"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="history-tab"
+          hidden
+        >
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">Activity</p>
+              <h1 class="display">Chat history</h1>
+              <p class="lede">Your latest grounded questions and answers.</p>
+            </div>
+            <button id="history-clear" class="btn danger" type="button">
+              Clear history
+            </button>
+          </header>
+          <section class="card">
+            <label for="history-filter"
+              >Filter<input
+                id="history-filter"
+                type="search"
+                placeholder="Search questions and answers"
+                autocomplete="off"
+            /></label>
             <p id="history-status" class="status" role="status"></p>
-            <div id="history" class="history">
-              <p class="empty">Loading chat history…</p>
+            <div
+              id="history"
+              class="history"
+              style="margin-top: 16px"
+              aria-live="polite"
+            >
+              <div class="skel"></div>
+              <div class="skel"></div>
             </div>
           </section>
         </section>
-        <section id="settings-panel" class="panel" hidden>
-          <section class="card">
-            <h2>Sandbox configuration</h2>
-            <p class="muted">These browser-local settings control the interactive sandbox only.</p>
-            <div class="settings-grid">
-              <label>Embedding model<input id="setting-model" /></label>
-              <label>Chunk size<input id="setting-chunk-size" type="number" min="1" /></label>
-              <label>Chunk overlap<input id="setting-overlap" type="number" min="0" /></label>
-              <label>Embedding batch size<input id="setting-batch-size" type="number" min="1" /></label>
-              <label>Search result limit<input id="setting-limit" type="number" min="1" max="100" /></label>
+
+        <!-- ======================= Settings ======================= -->
+        <section
+          id="settings-panel"
+          class="panel"
+          role="tabpanel"
+          aria-labelledby="settings-tab"
+          hidden
+        >
+          <header class="page-head">
+            <div>
+              <p class="eyebrow">Preferences</p>
+              <h1 class="display">Settings</h1>
+              <p class="lede">Configuration is stored in this browser only.</p>
             </div>
-            <div class="button-row"><button class="primary" id="save-settings">Save settings</button><button id="reset-settings">Restore defaults</button></div>
+          </header>
+          <section class="card reveal">
+            <h2>Sandbox configuration</h2>
+            <p class="muted">
+              These browser-local settings control the interactive sandbox only.
+            </p>
+            <div class="form-grid" style="margin-top: 16px">
+              <label for="setting-model"
+                >Embedding model<input id="setting-model"
+              /></label>
+              <label for="setting-chunk-size"
+                >Chunk size<input id="setting-chunk-size" type="number" min="1"
+              /></label>
+              <label for="setting-overlap"
+                >Chunk overlap<input id="setting-overlap" type="number" min="0"
+              /></label>
+              <label for="setting-batch-size"
+                >Embedding batch size<input
+                  id="setting-batch-size"
+                  type="number"
+                  min="1"
+              /></label>
+              <label for="setting-limit"
+                >Search result limit<input
+                  id="setting-limit"
+                  type="number"
+                  min="1"
+                  max="100"
+              /></label>
+            </div>
+            <div class="button-row">
+              <button class="btn primary" id="save-settings" type="button">
+                Save settings</button
+              ><button class="btn" id="reset-settings" type="button">
+                Restore defaults
+              </button>
+            </div>
             <p id="settings-status" class="status" role="status"></p>
           </section>
-          <section class="card">
-            <h2>Cleanup</h2>
-            <p class="muted">These actions permanently remove data after confirmation.</p>
-            <div class="button-row"><button id="clear-sandbox">Clear current sandbox</button><button id="delete-documents" class="danger">Delete all indexed documents</button><button id="clear-history" class="danger">Clear chat history</button></div>
-            <p id="cleanup-status" class="status" role="status"></p>
-          </section>
-          <section class="card">
+          <section class="card reveal" style="--i: 1">
             <h2>Answer model</h2>
-            <p class="muted">Choose the provider and model used when generating answers. The API key is masked and stored only in this browser.</p>
-            <div class="settings-grid">
-              <label>Provider<select id="setting-llm-provider"><option value="gemini">Google Gemini</option></select></label>
-              <label>LLM model<input id="setting-llm-model" placeholder="gemini-2.0-flash" /></label>
-              <label>API key<input id="setting-llm-key" type="password" autocomplete="off" /></label>
+            <p class="muted">
+              Choose the provider and model used when generating answers. The
+              API key is masked and stored only in this browser.
+            </p>
+            <div class="form-grid" style="margin-top: 16px">
+              <label for="setting-llm-provider"
+                >Provider<select id="setting-llm-provider">
+                  <option value="gemini">Google Gemini</option>
+                </select></label
+              >
+              <label for="setting-llm-model"
+                >LLM model<input
+                  id="setting-llm-model"
+                  placeholder="gemini-2.0-flash"
+              /></label>
+              <label for="setting-llm-key"
+                >API key<input
+                  id="setting-llm-key"
+                  type="password"
+                  autocomplete="off"
+              /></label>
             </div>
-            <div class="button-row"><button id="toggle-llm-key">Show key</button></div>
+            <div class="button-row">
+              <button class="btn" id="toggle-llm-key" type="button">
+                Show key
+              </button>
+            </div>
             <p id="llm-status" class="status" role="status"></p>
+          </section>
+          <section class="card reveal" style="--i: 2">
+            <h2>Appearance</h2>
+            <p class="muted">Follow your system or pick a theme.</p>
+            <div class="form-grid" style="margin-top: 16px">
+              <label for="setting-theme"
+                >Theme<select id="setting-theme">
+                  <option value="system">System</option>
+                  <option value="light">Light</option>
+                  <option value="dark">Dark</option>
+                </select></label
+              >
+            </div>
+          </section>
+          <section class="card reveal" style="--i: 3">
+            <h2>Cleanup</h2>
+            <p class="muted">
+              These actions permanently remove data after confirmation.
+            </p>
+            <div class="button-row">
+              <button class="btn" id="clear-sandbox" type="button">
+                Clear current sandbox</button
+              ><button class="btn danger" id="delete-documents" type="button">
+                Delete all indexed documents</button
+              ><button class="btn danger" id="clear-history" type="button">
+                Clear chat history
+              </button>
+            </div>
+            <p id="cleanup-status" class="status" role="status"></p>
           </section>
         </section>
       </main>
     </div>
+
+    <dialog id="confirm" aria-labelledby="confirm-title">
+      <form method="dialog">
+        <h2 id="confirm-title">Are you sure?</h2>
+        <p id="confirm-message"></p>
+        <div class="button-row">
+          <button class="btn" value="cancel" id="confirm-cancel">Cancel</button
+          ><button class="btn danger" value="ok" id="confirm-ok">
+            Confirm
+          </button>
+        </div>
+      </form>
+    </dialog>
+    <div class="toasts" id="toasts" aria-live="polite"></div>
+
     <script>
-      const MAX = 20 * 1024 * 1024,
-        accepted = [".pdf", ".docx"],
-        $ = (id) => document.getElementById(id),
-        ext = (n) => n.slice(n.lastIndexOf(".")).toLowerCase();
-      const stages = ["Extract", "Chunk", "Embed", "Index", "Search", "Answer"];
-      const defaultSettings = { model: "sentence-transformers/all-MiniLM-L6-v2", chunkSize: 1000, overlap: 200, batchSize: 32, limit: 5, llmProvider: "gemini", llmModel: "gemini-2.0-flash", llmApiKey: "" };
-      let settings = { ...defaultSettings };
-      let docs = [],
-        sandboxFile = null,
-        selected = null,
-        state = -1,
-        details = null,
-        results = [];
-      async function api(url, opt = {}) {
-        const r = await fetch(url, opt),
-          d = await r.json().catch(() => ({}));
-        if (!r.ok) throw Error(d.detail || `Request failed (${r.status})`);
-        return d;
-      }
-      function status(id, text, kind = "") {
-        $(id).textContent = text;
-        $(id).className = "status " + kind;
-      }
-      function tab(name) {
-        ["documents", "sandbox", "history", "settings"].forEach((n) => {
-          $(`${n}-tab`).setAttribute("aria-selected", n === name);
-          $(`${n}-panel`).hidden = n !== name;
-        });
-        if (name === "history") loadHistory();
-      }
-      document
-        .querySelectorAll("[role=tab]")
-        .forEach((b) => (b.onclick = () => tab(b.id.replace("-tab", ""))));
-      function loadSettings() {
-        try { settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem("rag-settings") || "{}")} } catch { settings = { ...defaultSettings }; }
-        $("setting-model").value = settings.model;
-        $("setting-chunk-size").value = settings.chunkSize;
-        $("setting-overlap").value = settings.overlap;
-        $("setting-batch-size").value = settings.batchSize;
-        $("setting-limit").value = settings.limit;
-        $("setting-llm-provider").value = settings.llmProvider;
-        $("setting-llm-model").value = settings.llmModel;
-        $("setting-llm-key").value = settings.llmApiKey;
-      }
-      $("save-settings").onclick = () => {
-        const next = { model: $("setting-model").value.trim(), chunkSize: Number($("setting-chunk-size").value), overlap: Number($("setting-overlap").value), batchSize: Number($("setting-batch-size").value), limit: Number($("setting-limit").value), llmProvider: $("setting-llm-provider").value, llmModel: $("setting-llm-model").value.trim(), llmApiKey: $("setting-llm-key").value.trim() };
-        if (!next.model || next.chunkSize < 1 || next.overlap < 0 || next.overlap >= next.chunkSize || next.batchSize < 1 || next.limit < 1 || next.limit > 100) return status("settings-status", "Enter valid settings. Overlap must be smaller than chunk size.", "error");
-        settings = next; localStorage.setItem("rag-settings", JSON.stringify(settings)); status("settings-status", "Settings saved.", "ok");
-      };
-      $("reset-settings").onclick = () => { settings = { ...defaultSettings }; localStorage.removeItem("rag-settings"); loadSettings(); status("settings-status", "Defaults restored.", "ok"); };
-      $("toggle-llm-key").onclick = () => { const input = $("setting-llm-key"); input.type = input.type === "password" ? "text" : "password"; $("toggle-llm-key").textContent = input.type === "password" ? "Show key" : "Hide key"; };
-      function renderDocs() {
-        const root = $("documents");
-        root.replaceChildren();
-        if (!docs.length) {
-          root.innerHTML = '<p class="empty">No indexed documents yet.</p>';
-          return;
+      (() => {
+        "use strict";
+
+        /* ========================================================================
+     Utilities
+     ======================================================================== */
+        const $ = (id) => document.getElementById(id);
+        const MAX = 20 * 1024 * 1024;
+        const accepted = [".pdf", ".docx"];
+        const ext = (n) => {
+          const i = n.lastIndexOf(".");
+          return i < 0 ? "" : n.slice(i).toLowerCase();
+        };
+        const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+        const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)");
+        const store = {
+          get(k) {
+            try {
+              return localStorage.getItem(k);
+            } catch {
+              return null;
+            }
+          },
+          set(k, v) {
+            try {
+              localStorage.setItem(k, v);
+            } catch {}
+          },
+          del(k) {
+            try {
+              localStorage.removeItem(k);
+            } catch {}
+          },
+        };
+        const el = (tag, props = {}, ...kids) => {
+          const n = document.createElement(tag);
+          for (const [k, v] of Object.entries(props)) {
+            if (v == null || v === false) continue;
+            if (k === "class") n.className = v;
+            else if (k === "text") n.textContent = v;
+            else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+            else n.setAttribute(k, v === true ? "" : v);
+          }
+          n.append(...kids.flat().filter((x) => x != null && x !== false));
+          return n;
+        };
+        const PATHS = {
+          check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+          file: '<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/>',
+          chat: '<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>',
+          search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/>',
+          alert:
+            '<path d="M12 8v5M12 16.5v.5"/><circle cx="12" cy="12" r="9"/>',
+          x: '<path d="M6 6l12 12M18 6L6 18"/>',
+        };
+        const ic = (name) => {
+          const s = el("span", { class: "ic", "aria-hidden": "true" });
+          s.innerHTML = `<svg viewBox="0 0 24 24">${PATHS[name]}</svg>`;
+          return s;
+        };
+        const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const pretty = (v, max = 24000) => {
+          let s;
+          try {
+            s = JSON.stringify(v, null, 2);
+          } catch {
+            s = String(v);
+          }
+          return s.length > max
+            ? s.slice(0, max) +
+                `\n… truncated (${s.length - max} more characters)`
+            : s;
+        };
+
+        async function api(url, opt = {}) {
+          let r;
+          try {
+            r = await fetch(url, opt);
+          } catch {
+            throw Error(
+              "Cannot reach the server. Check that the backend is running.",
+            );
+          }
+          const d = await r.json().catch(() => ({}));
+          if (!r.ok) {
+            const det = d.detail;
+            throw Error(
+              Array.isArray(det)
+                ? det.map((x) => x.msg || x).join("; ")
+                : det || `Request failed (${r.status})`,
+            );
+          }
+          return d;
         }
-        docs.forEach((d) => {
-          const row = document.createElement("article");
-          row.className = "doc";
-          row.innerHTML =
-            '<div class="doc-main"><div class="doc-name"></div><div class="doc-id"></div></div><span class="badge">Indexed</span><button class="danger">Remove</button>';
-          row.querySelector(".doc-name").textContent = d.filename;
-          row.querySelector(".doc-id").textContent = d.document_id;
-          row.querySelector("button").onclick = async () => {
-            if (!confirm(`Remove ${d.filename}?`)) return;
+        function status(id, text, kind = "") {
+          const n = $(id);
+          n.textContent = text;
+          n.className = "status " + kind;
+        }
+        function busy(btn, on) {
+          btn.setAttribute("aria-busy", on ? "true" : "false");
+        }
+        function toast(msg, kind = "") {
+          const t = el(
+            "div",
+            { class: "toast " + kind, role: "status" },
+            ic(kind === "error" ? "alert" : "check"),
+            msg,
+          );
+          $("toasts").append(t);
+          setTimeout(() => {
+            t.classList.add("out");
+            setTimeout(() => t.remove(), 300);
+          }, 3200);
+        }
+        function confirmAction({ title, message, confirm = "Confirm" }) {
+          const d = $("confirm");
+          if (typeof d.showModal !== "function")
+            return Promise.resolve(window.confirm(message));
+          $("confirm-title").textContent = title;
+          $("confirm-message").textContent = message;
+          $("confirm-ok").textContent = confirm;
+          d.returnValue = "";
+          return new Promise((res) => {
+            d.addEventListener("close", () => res(d.returnValue === "ok"), {
+              once: true,
+            });
+            d.showModal();
+            $("confirm-cancel").focus();
+          });
+        }
+        function tween(node, to) {
+          const from = parseInt(node.textContent, 10) || 0;
+          if (reduceMotion.matches || from === to) {
+            node.textContent = to;
+            return;
+          }
+          const t0 = performance.now(),
+            dur = 450;
+          const step = (t) => {
+            const p = Math.min(1, (t - t0) / dur);
+            node.textContent = Math.round(
+              from + (to - from) * (1 - Math.pow(1 - p, 3)),
+            );
+            if (p < 1) requestAnimationFrame(step);
+          };
+          requestAnimationFrame(step);
+        }
+        function emptyState(icon, title, text, action) {
+          return el(
+            "div",
+            { class: "empty" },
+            ic(icon),
+            el("b", { text: title }),
+            el("span", { text }),
+            action,
+          );
+        }
+        const debounce = (fn, ms) => {
+          let t;
+          return (...a) => {
+            clearTimeout(t);
+            t = setTimeout(() => fn(...a), ms);
+          };
+        };
+
+        /* ========================================================================
+     Theme
+     ======================================================================== */
+        function themePref() {
+          return store.get("kb-theme") || "system";
+        }
+        function applyTheme() {
+          const p = themePref();
+          const dark =
+            p === "dark" ||
+            (p === "system" &&
+              matchMedia("(prefers-color-scheme: dark)").matches);
+          document.documentElement.dataset.theme = dark ? "dark" : "light";
+          $("setting-theme").value = p;
+        }
+        matchMedia("(prefers-color-scheme: dark)").addEventListener(
+          "change",
+          applyTheme,
+        );
+        $("theme-toggle").onclick = () => {
+          store.set(
+            "kb-theme",
+            document.documentElement.dataset.theme === "dark"
+              ? "light"
+              : "dark",
+          );
+          applyTheme();
+        };
+        $("setting-theme").onchange = (e) => {
+          store.set("kb-theme", e.target.value);
+          applyTheme();
+        };
+
+        /* ========================================================================
+     Tabs + routing
+     ======================================================================== */
+        const TABS = ["documents", "sandbox", "history", "settings"];
+        const TITLES = {
+          documents: "Documents",
+          sandbox: "Sandbox",
+          history: "Chat History",
+          settings: "Settings",
+        };
+        function showTab(name, { focus = false, push = true } = {}) {
+          if (!TABS.includes(name)) name = "documents";
+          TABS.forEach((n) => {
+            const t = $(n + "-tab"),
+              p = $(n + "-panel"),
+              on = n === name;
+            t.setAttribute("aria-selected", on);
+            t.tabIndex = on ? 0 : -1;
+            if (on && p.hidden) {
+              p.hidden = false;
+              p.classList.remove("enter");
+              void p.offsetWidth;
+              p.classList.add("enter");
+            } else if (!on) p.hidden = true;
+          });
+          if (name !== "sandbox") labPause();
+          if (push && location.hash !== "#" + name)
+            history.replaceState(null, "", "#" + name);
+          document.title = `${TITLES[name]} · Knowledge Base`;
+          if (name === "history") loadHistory();
+          if (name === "sandbox") labRefreshStrip();
+          if (focus) $(name + "-tab").focus();
+          window.scrollTo({ top: 0, behavior: "auto" });
+        }
+        TABS.forEach((n) => ($(n + "-tab").onclick = () => showTab(n)));
+        $("documents-tab").parentElement.addEventListener("keydown", (e) => {
+          const i = TABS.findIndex(
+            (n) => $(n + "-tab").getAttribute("aria-selected") === "true",
+          );
+          let j = -1;
+          if (e.key === "ArrowDown" || e.key === "ArrowRight")
+            j = (i + 1) % TABS.length;
+          else if (e.key === "ArrowUp" || e.key === "ArrowLeft")
+            j = (i - 1 + TABS.length) % TABS.length;
+          else if (e.key === "Home") j = 0;
+          else if (e.key === "End") j = TABS.length - 1;
+          if (j >= 0) {
+            e.preventDefault();
+            showTab(TABS[j], { focus: true });
+          }
+        });
+        window.addEventListener("hashchange", () =>
+          showTab(location.hash.slice(1), { push: false }),
+        );
+        $("goto-settings").onclick = () => showTab("settings");
+
+        /* Scroll-triggered reveal */
+        const io =
+          "IntersectionObserver" in window
+            ? new IntersectionObserver(
+                (entries) =>
+                  entries.forEach((en) => {
+                    if (en.isIntersecting) {
+                      en.target.classList.add("in");
+                      io.unobserve(en.target);
+                    }
+                  }),
+                { threshold: 0.08 },
+              )
+            : null;
+        document
+          .querySelectorAll(".reveal")
+          .forEach((n) => (io ? io.observe(n) : n.classList.add("in")));
+
+        /* ========================================================================
+     Settings
+     ======================================================================== */
+        const defaultSettings = {
+          model: "sentence-transformers/all-MiniLM-L6-v2",
+          chunkSize: 1000,
+          overlap: 200,
+          batchSize: 32,
+          limit: 5,
+          llmProvider: "gemini",
+          llmModel: "gemini-2.0-flash",
+          llmApiKey: "",
+        };
+        let settings = { ...defaultSettings };
+        function renderMeta() {
+          const short = settings.model.split("/").pop();
+          $("rail-meta").replaceChildren(
+            el("div", {}, "Model ", el("b", { text: short })),
+            el(
+              "div",
+              {},
+              "Chunks ",
+              el("b", { text: `${settings.chunkSize} / ${settings.overlap}` }),
+            ),
+          );
+          const p = $("pipe-params");
+          p.replaceChildren(
+            ...[
+              ["Chunk size", settings.chunkSize],
+              ["Overlap", settings.overlap],
+              ["Batch", settings.batchSize],
+              ["Top-k", settings.limit],
+              ["Model", short],
+            ].map(([k, v]) =>
+              el("span", { class: "chip" }, el("b", { text: k }), String(v)),
+            ),
+          );
+        }
+        function fillSettingInputs() {
+          $("setting-model").value = settings.model;
+          $("setting-chunk-size").value = settings.chunkSize;
+          $("setting-overlap").value = settings.overlap;
+          $("setting-batch-size").value = settings.batchSize;
+          $("setting-limit").value = settings.limit;
+          $("setting-llm-provider").value = settings.llmProvider;
+          $("setting-llm-model").value = settings.llmModel;
+          $("setting-llm-key").value = settings.llmApiKey;
+          renderMeta();
+        }
+        function loadSettings() {
+          try {
+            settings = {
+              ...defaultSettings,
+              ...JSON.parse(store.get("rag-settings") || "{}"),
+            };
+          } catch {
+            settings = { ...defaultSettings };
+          }
+          fillSettingInputs();
+        }
+        $("save-settings").onclick = () => {
+          const next = {
+            model: $("setting-model").value.trim(),
+            chunkSize: Number($("setting-chunk-size").value),
+            overlap: Number($("setting-overlap").value),
+            batchSize: Number($("setting-batch-size").value),
+            limit: Number($("setting-limit").value),
+            llmProvider: $("setting-llm-provider").value,
+            llmModel: $("setting-llm-model").value.trim(),
+            llmApiKey: $("setting-llm-key").value.trim(),
+          };
+          const valid =
+            next.model &&
+            Number.isInteger(next.chunkSize) &&
+            next.chunkSize >= 1 &&
+            Number.isInteger(next.overlap) &&
+            next.overlap >= 0 &&
+            next.overlap < next.chunkSize &&
+            Number.isInteger(next.batchSize) &&
+            next.batchSize >= 1 &&
+            Number.isInteger(next.limit) &&
+            next.limit >= 1 &&
+            next.limit <= 100;
+          if (!valid)
+            return status(
+              "settings-status",
+              "Enter valid settings. Overlap must be smaller than chunk size.",
+              "error",
+            );
+          settings = next;
+          store.set("rag-settings", JSON.stringify(settings));
+          renderMeta();
+          status("settings-status", "Settings saved.", "ok");
+          toast("Settings saved");
+        };
+        $("reset-settings").onclick = () => {
+          settings = { ...defaultSettings };
+          store.del("rag-settings");
+          fillSettingInputs();
+          status("settings-status", "Defaults restored.", "ok");
+        };
+        $("toggle-llm-key").onclick = () => {
+          const i = $("setting-llm-key");
+          i.type = i.type === "password" ? "text" : "password";
+          $("toggle-llm-key").textContent =
+            i.type === "password" ? "Show key" : "Hide key";
+        };
+
+        /* ========================================================================
+     Documents
+     ======================================================================== */
+        let docs = [];
+        function docRow(d, i) {
+          const row = el("article", { class: "doc", style: `--i:${i}` });
+          const rm = el("button", {
+            class: "btn danger sm",
+            type: "button",
+            "aria-label": `Remove ${d.filename}`,
+            text: "Remove",
+          });
+          rm.onclick = async () => {
+            if (
+              !(await confirmAction({
+                title: "Remove document?",
+                message: `Remove ${d.filename}? Its chunks and embeddings will be deleted.`,
+                confirm: "Remove",
+              }))
+            )
+              return;
+            rm.disabled = true;
             try {
               await api(`/documents/${encodeURIComponent(d.document_id)}`, {
                 method: "DELETE",
               });
+              row.classList.add("leaving");
+              if (!reduceMotion.matches) await sleep(230);
+              toast(`${d.filename} removed`);
               await loadDocs();
             } catch (e) {
+              rm.disabled = false;
               status("list-status", e.message, "error");
             }
           };
-          root.append(row);
-        });
-      }
-      async function loadDocs() {
-        try {
-          docs = await api("/documents");
-          renderDocs();
-        } catch (e) {
-          status("list-status", e.message, "error");
+          row.append(
+            el(
+              "span",
+              { class: "doc-ico", "aria-hidden": "true" },
+              ext(d.filename || "")
+                .slice(1)
+                .toUpperCase() || "DOC",
+            ),
+            el(
+              "div",
+              { class: "doc-main" },
+              el("div", {
+                class: "doc-name",
+                text: d.filename,
+                title: d.filename,
+              }),
+              el("div", { class: "doc-id", text: d.document_id }),
+            ),
+            el("span", { class: "badge", text: "Indexed" }),
+            rm,
+          );
+          return row;
         }
-      }
-      async function loadHistory() {
-        try {
-          const items = await api("/chat/history");
-          const root = $("history");
+        function renderDocs() {
+          const root = $("documents");
           root.replaceChildren();
-          if (!items.length) {
-            root.innerHTML = '<p class="empty">No chat history yet.</p>';
+          tween($("stat-docs"), docs.length);
+          if (!docs.length) {
+            root.append(
+              emptyState(
+                "file",
+                "No indexed documents yet",
+                "Upload a PDF or DOCX above to build your knowledge base.",
+              ),
+            );
             return;
           }
-          items.forEach((item) => {
-            const card = document.createElement("article");
-            card.className = "history-item";
-            const question = document.createElement("div");
-            question.className = "history-question";
-            question.textContent = item.question;
-            const answer = document.createElement("div");
-            answer.className = "history-answer";
-            answer.textContent = item.answer;
-            const time = document.createElement("small");
-            time.className = "muted";
-            time.textContent = new Date(item.created_at).toLocaleString();
-            card.append(question, answer, time);
-            root.append(card);
-          });
-        } catch (e) {
-          status("history-status", e.message, "error");
+          docs.forEach((d, i) => root.append(docRow(d, i)));
         }
-      }
-      async function indexFile(file) {
-        if (!accepted.includes(ext(file.name)))
-          return status(
-            "upload-status",
-            "Only PDF and DOCX files are supported.",
-            "error",
-          );
-        if (file.size > MAX)
-          return status(
-            "upload-status",
-            "File exceeds the 20 MB limit.",
-            "error",
-          );
-        status("upload-status", `Indexing ${file.name}…`);
-        const body = new FormData();
-        body.append("file", file);
-        try {
-          const d = await api("/documents/index", { method: "POST", body });
-          status(
-            "upload-status",
-            `${d.filename} indexed with ${d.chunk_count} reusable chunks.`,
-            "ok",
-          );
-          loadDocs();
-        } catch (e) {
-          status("upload-status", e.message, "error");
+        async function loadDocs() {
+          try {
+            docs = await api("/documents");
+            status("list-status", "");
+            renderDocs();
+          } catch (e) {
+            if (!docs.length) {
+              const retry = el("button", {
+                class: "btn sm",
+                type: "button",
+                text: "Try again",
+                onclick: () => {
+                  $("documents").replaceChildren(el("div", { class: "skel" }));
+                  loadDocs();
+                },
+              });
+              $("documents").replaceChildren(
+                emptyState(
+                  "alert",
+                  "Couldn't load documents",
+                  e.message,
+                  retry,
+                ),
+              );
+            }
+            status("list-status", e.message, "error");
+          }
         }
-      }
-      $("drop").onclick = () => $("file").click();
-      $("drop").onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") $("file").click();
-      };
-      $("file").onchange = (e) =>
-        e.target.files[0] && indexFile(e.target.files[0]);
-      ["dragenter", "dragover"].forEach((t) =>
-        $("drop").addEventListener(t, (e) => {
-          e.preventDefault();
-          $("drop").classList.add("over");
-        }),
-      );
-      $("drop").ondragleave = () => $("drop").classList.remove("over");
-      $("drop").ondrop = (e) => {
-        e.preventDefault();
-        $("drop").classList.remove("over");
-        if (e.dataTransfer.files[0]) indexFile(e.dataTransfer.files[0]);
-      };
-      function renderPipeline() {
-        const root = $("pipeline");
-        root.replaceChildren();
-        const activeState = state === 3 ? 4 : state === 4 ? 5 : state;
-        stages.forEach((name, i) => {
-          const x = document.createElement("div");
-          x.className =
-            "stage " + (i < activeState ? "done " : i === activeState ? "active " : "");
-          x.innerHTML = `<b>${i + 1}. ${name}</b><small>${i < activeState ? "Complete" : i === activeState ? "Running" : "Pending"}</small>`;
-          root.append(x);
-        });
-      }
-      function resetSandbox() {
-        const oldId = details && details.document_id;
-        if (oldId) fetch(`/documents/sandbox/${encodeURIComponent(oldId)}`, { method: "DELETE" }).catch(() => {});
-        state = -1;
-        details = null;
-        results = [];
-        selected = null;
-        $("run-next").disabled = !sandboxFile;
-        $("run-next").textContent = "Run next stage";
-        $("sandbox-question").disabled = true;
-        $("search").disabled = true;
-        $("generate").disabled = true;
-        $("stage-title").textContent = selected
-          ? "Ready to run"
-          : "Choose a sandbox file";
-        $("stage-summary").textContent = "Each stage processes the output of the previous stage.";
-        $("metrics").innerHTML = "";
-        $("technical").textContent = "No output yet.";
-        $("results").innerHTML = "";
-        $("sandbox-answer").hidden = true;
-        renderPipeline();
-      }
-      $("sandbox-file").onclick = () => $("sandbox-input").click();
-      $("sandbox-input").onchange = (e) => {
-        sandboxFile = e.target.files[0] || null;
-        $("sandbox-name").textContent = sandboxFile ? sandboxFile.name : "No file selected";
-        resetSandbox();
-        if (sandboxFile) status("sandbox-status", "Ready. Run Extract to begin.", "ok");
-      };
-      $("reset").onclick = resetSandbox;
-      function showStage(title, summary, metrics, value) {
-        $("stage-title").textContent = title;
-        $("stage-summary").textContent = summary;
-        $("metrics").innerHTML = metrics
-          .map((x) => `<span class="metric">${x}</span>`)
-          .join("");
-        $("technical").textContent = JSON.stringify(value, null, 2);
-      }
-      $("run-next").onclick = async () => {
-        if (!sandboxFile || state >= 4) return;
-        const next = state + 1;
-        $("run-next").disabled = true;
-        if (next === 4 && !$('sandbox-question').value.trim()) {
-          $("run-next").disabled = false;
-          return status("sandbox-status", "Enter a question to search.", "error");
-        }
-        status("sandbox-status", `Running ${stages[next]} stage…`);
-        try {
-          let output;
+
+        async function indexFile(file) {
+          if (!accepted.includes(ext(file.name)))
+            return status(
+              "upload-status",
+              "Only PDF and DOCX files are supported.",
+              "error",
+            );
+          if (file.size > MAX)
+            return status(
+              "upload-status",
+              "File exceeds the 20 MB limit.",
+              "error",
+            );
+          status("upload-status", `Indexing ${file.name}…`);
+          $("drop").setAttribute("aria-busy", "true");
+          $("upload-progress").hidden = false;
           const body = new FormData();
-          body.append("file", sandboxFile);
-          if (next === 0) output = await api("/documents/extract", { method: "POST", body });
-          if (next === 1) output = await api(`/documents/sandbox/chunk?chunk_size=${settings.chunkSize}&overlap=${settings.overlap}`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(details),
-          });
-          if (next === 2) output = await api(`/documents/sandbox/embed?model=${encodeURIComponent(settings.model)}&batch_size=${settings.batchSize}`, {
-            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(details),
-          });
-          if (next === 3) output = await api("/documents/sandbox/index", {
-            method: "POST", headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(details),
-          });
-          if (next === 4) output = await api(
-            `/documents/search?query=${encodeURIComponent($("sandbox-question").value.trim())}&limit=${settings.limit}&document_id=${encodeURIComponent(details.document_id)}&sandbox=true&model=${encodeURIComponent(settings.model)}`,
-          );
-          if (next === 4) {
-            results = output.results;
-            renderResults();
-            $("generate").disabled = !results.length;
-            output = { ...output, document_id: details.document_id };
+          body.append("file", file);
+          try {
+            const d = await api("/documents/index", { method: "POST", body });
+            status(
+              "upload-status",
+              `${d.filename} indexed with ${d.chunk_count} reusable chunks.`,
+              "ok",
+            );
+            toast(`${d.filename} indexed`);
+            loadDocs();
+          } catch (e) {
+            status("upload-status", e.message, "error");
+          } finally {
+            $("drop").setAttribute("aria-busy", "false");
+            $("upload-progress").hidden = true;
+            $("file").value = "";
           }
-          details = output;
-          state = next;
-          if (state === 0) showStage("Extraction complete", `${details.page_count} pages extracted.`, [`Pages: ${details.page_count}`], details.pages);
-          if (state === 1) showStage("Chunks complete", `${details.chunk_count} chunks created from extracted text.`, [`Chunks: ${details.chunk_count}`, `Size: ${details.chunk_size} chars`], details.chunks.slice(0, 3));
-          if (state === 2) {
-            const preview = details.chunks.slice(0, 3).map((chunk) => ({
-              chunk_index: chunk.chunk_index,
-              dimensions: chunk.embedding.length,
-              vector_preview: chunk.embedding.slice(0, 8),
-            }));
-            showStage("Embeddings complete", `${details.chunk_count} vectors created from the chunks.`, [`${details.dimension}-dimensional`, details.model, `Vectors: ${details.chunks.length}`], { model: details.model, dimension: details.dimension, vectors: details.chunks.length, preview });
-          }
-          if (state === 3) {
-            showStage("Index complete", "Temporary sandbox index is ready for your question.", ["Temporary index", `${details.chunk_count} chunks`], { document_id: details.document_id });
-            $("sandbox-question").disabled = false; $("search").disabled = false; $("run-next").disabled = false;
-            $("run-next").textContent = "Run search";
-          } else if (state === 4) {
-            showStage("Search complete", `${results.length} evidence chunks found.`, [`Evidence: ${results.length}`], results);
-            $("run-next").disabled = true;
-          } else $("run-next").disabled = false;
-          status("sandbox-status", state === 3 ? "Index complete. Ask a question to search this file." : `${stages[state]} complete.`, "ok");
-          renderPipeline();
-        } catch (e) {
-          status("sandbox-status", e.message, "error");
-          $("run-next").disabled = false;
         }
-      };
-      function renderResults() {
-        const root = $("results");
-        root.innerHTML = results.length
-          ? results
-              .map(
-                (r, i) =>
-                  `<article class="result"><span class="score">${r.score.toFixed(3)}</span><strong>${i + 1}. ${r.chunk.filename} · page ${r.chunk.page_number}</strong><p>${r.chunk.text}</p></article>`,
-              )
-              .join("")
-          : '<p class="muted">No evidence yet.</p>';
-      }
-      $("search").onclick = async () => {
-        const q = $("sandbox-question").value.trim();
-        if (!q)
-          return status(
+        $("drop").onclick = () => $("file").click();
+        $("drop").onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            $("file").click();
+          }
+        };
+        $("file").onchange = (e) =>
+          e.target.files[0] && indexFile(e.target.files[0]);
+        function dropTarget(node, onFile) {
+          ["dragenter", "dragover"].forEach((t) =>
+            node.addEventListener(t, (e) => {
+              e.preventDefault();
+              node.classList.add("over");
+            }),
+          );
+          node.addEventListener("dragleave", () =>
+            node.classList.remove("over"),
+          );
+          node.addEventListener("drop", (e) => {
+            e.preventDefault();
+            node.classList.remove("over");
+            if (e.dataTransfer.files[0]) onFile(e.dataTransfer.files[0]);
+          });
+        }
+        dropTarget($("drop"), indexFile);
+
+        /* Answers (shared by Documents and Sandbox) */
+        function renderAnswer(root, d, { copy = true } = {}) {
+          root.replaceChildren(
+            el("p", { class: "answer-text", text: d.answer || "" }),
+          );
+          const srcs = (d.sources || []).filter((s) => s && s.chunk);
+          if (srcs.length)
+            root.append(
+              el(
+                "div",
+                { class: "sources" },
+                el("small", { text: "Sources" }),
+                ...srcs.map((s, i) =>
+                  el("span", {
+                    class: "chip",
+                    text: `[${i + 1}] ${s.chunk.filename}, page ${s.chunk.page_number}`,
+                  }),
+                ),
+              ),
+            );
+          if (copy) {
+            const b = el("button", {
+              class: "btn sm",
+              type: "button",
+              text: "Copy answer",
+            });
+            b.onclick = async () => {
+              try {
+                await navigator.clipboard.writeText(
+                  root.querySelector(".answer-text").textContent,
+                );
+                toast("Answer copied");
+              } catch {
+                toast("Copy isn't available in this browser", "error");
+              }
+            };
+            root.append(el("div", { class: "answer-actions" }, b));
+          }
+          root.hidden = false;
+        }
+        $("ask-form").onsubmit = async (e) => {
+          e.preventDefault();
+          const q = $("question").value.trim();
+          if (!q)
+            return status("chat-status", "Enter a question first.", "error");
+          status("chat-status", "Searching and generating…");
+          busy($("ask"), true);
+          try {
+            const d = await api("/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                question: q,
+                limit: 5,
+                llm_provider: settings.llmProvider,
+                llm_model: settings.llmModel,
+                llm_api_key: settings.llmApiKey,
+              }),
+            });
+            renderAnswer($("answer"), d);
+            status("chat-status", "Answer generated.", "ok");
+          } catch (err) {
+            status("chat-status", err.message, "error");
+          } finally {
+            busy($("ask"), false);
+          }
+        };
+
+        /* ========================================================================
+     History
+     ======================================================================== */
+        let historyItems = null;
+        function renderHistory() {
+          const root = $("history");
+          root.replaceChildren();
+          const f = $("history-filter").value.trim().toLowerCase();
+          const list = (historyItems || []).filter(
+            (x) =>
+              !f || (x.question + " " + x.answer).toLowerCase().includes(f),
+          );
+          if (!list.length) {
+            root.append(
+              historyItems && historyItems.length
+                ? emptyState(
+                    "search",
+                    "No matches",
+                    "Try a different search term.",
+                  )
+                : emptyState(
+                    "chat",
+                    "No chat history yet",
+                    "Questions you ask in Documents appear here.",
+                  ),
+            );
+            return;
+          }
+          list.forEach((item, i) =>
+            root.append(
+              el(
+                "article",
+                { class: "history-item", style: `--i:${Math.min(i, 8)}` },
+                el("div", { class: "history-question", text: item.question }),
+                el("div", { class: "history-answer", text: item.answer }),
+                el("time", {
+                  text: new Date(item.created_at).toLocaleString(),
+                  datetime: item.created_at,
+                }),
+              ),
+            ),
+          );
+        }
+        async function loadHistory() {
+          try {
+            historyItems = await api("/chat/history");
+            status("history-status", "");
+            renderHistory();
+          } catch (e) {
+            status("history-status", e.message, "error");
+            if (!historyItems)
+              $("history").replaceChildren(
+                emptyState("alert", "Couldn't load chat history", e.message),
+              );
+          }
+        }
+        $("history-filter").oninput = debounce(renderHistory, 120);
+        async function clearHistory(statusId) {
+          if (
+            !(await confirmAction({
+              title: "Clear chat history?",
+              message:
+                "This permanently deletes every saved question and answer.",
+              confirm: "Clear history",
+            }))
+          )
+            return;
+          try {
+            await api("/chat/history", { method: "DELETE" });
+            historyItems = [];
+            renderHistory();
+            status(statusId, "Chat history cleared.", "ok");
+            toast("Chat history cleared");
+          } catch (e) {
+            status(statusId, e.message, "error");
+          }
+        }
+        $("history-clear").onclick = () => clearHistory("history-status");
+        $("clear-history").onclick = () => clearHistory("cleanup-status");
+        $("delete-documents").onclick = async () => {
+          if (
+            !(await confirmAction({
+              title: "Delete all documents?",
+              message:
+                "Every indexed document, chunk and embedding will be permanently removed.",
+              confirm: "Delete everything",
+            }))
+          )
+            return;
+          try {
+            await api("/documents", { method: "DELETE" });
+            await loadDocs();
+            status("cleanup-status", "All indexed documents deleted.", "ok");
+            toast("All documents deleted");
+          } catch (e) {
+            status("cleanup-status", e.message, "error");
+          }
+        };
+
+        /* ========================================================================
+     Sandbox: mode switch
+     ======================================================================== */
+        function sandboxMode(mode) {
+          const lab = mode === "lab";
+          $("view-live").hidden = lab;
+          $("view-lab").hidden = !lab;
+          $("seg-live").setAttribute("aria-pressed", String(!lab));
+          $("seg-lab").setAttribute("aria-pressed", String(lab));
+          if (lab) labRefreshStrip();
+          else labPause();
+        }
+        $("seg-live").onclick = () => sandboxMode("live");
+        $("seg-lab").onclick = () => sandboxMode("lab");
+
+        /* ========================================================================
+     Sandbox: live pipeline
+     ======================================================================== */
+        const STAGES = [
+          "Extract",
+          "Chunk",
+          "Embed",
+          "Index",
+          "Search",
+          "Answer",
+        ];
+        const pipe = {
+          file: null,
+          state: -1,
+          details: null,
+          outputs: [],
+          results: [],
+          answered: false,
+          busy: false,
+          auto: false,
+          token: 0,
+          view: -1,
+        };
+        const pageText = (p) =>
+          typeof p === "string" ? p : (p && (p.text || p.content)) || "";
+        const isDone = (i) => (i < 5 ? i <= pipe.state : pipe.answered);
+        const firstPending = () => {
+          for (let i = 0; i < 6; i++) if (!isDone(i)) return i;
+          return 6;
+        };
+
+        const stepEls = STAGES.map((name, i) => {
+          const dot = el("span", { class: "dot" }),
+            st = el("span", { class: "step-state" });
+          const b = el(
+            "button",
+            {
+              class: "step",
+              type: "button",
+              disabled: true,
+              onclick: () => {
+                if (pipe.outputs[i]) {
+                  pipe.view = i;
+                  showStageView(i);
+                  updateStepper();
+                }
+              },
+            },
+            dot,
+            el("span", { class: "step-name", text: name }),
+            st,
+          );
+          const li = el("li", { class: "step-wrap" }, b);
+          $("stepper").append(li);
+          return { li, b, dot, st };
+        });
+        function updateStepper() {
+          const cur = pipe.file ? firstPending() : -1;
+          stepEls.forEach((s, i) => {
+            const done = isDone(i),
+              active = i === cur,
+              isBusy = active && pipe.busy;
+            s.li.classList.toggle("done", done);
+            s.li.classList.toggle("active", active);
+            s.li.classList.toggle("busy", isBusy);
+            s.li.classList.toggle("viewing", pipe.view === i);
+            s.b.disabled = !pipe.outputs[i];
+            s.b.setAttribute("aria-current", active ? "step" : "false");
+            s.dot.replaceChildren(
+              done
+                ? ic("check")
+                : isBusy
+                  ? el("span", { class: "spin" })
+                  : String(i + 1),
+            );
+            s.st.textContent = done
+              ? "Complete"
+              : isBusy
+                ? "Running"
+                : active
+                  ? "Up next"
+                  : "Pending";
+          });
+        }
+        function syncPipe() {
+          const f = !!pipe.file,
+            st = pipe.state;
+          const labels = [
+            "Run Extract",
+            "Run Chunk",
+            "Run Embed",
+            "Run Index",
+            "Run Search",
+            "Generate answer",
+          ];
+          $("run-next").textContent = pipe.answered
+            ? "Pipeline complete"
+            : labels[st + 1] || "Run next stage";
+          $("run-next").disabled =
+            !f ||
+            pipe.busy ||
+            pipe.auto ||
+            pipe.answered ||
+            (st === 4 && !pipe.results.length);
+          $("run-auto").disabled = !f || pipe.busy || pipe.auto || st >= 3;
+          $("pause-auto").hidden = !pipe.auto;
+          $("reset").disabled = !f || (pipe.busy && !pipe.auto && false);
+          const ready = st >= 3 && !pipe.busy;
+          $("sandbox-question").disabled = st < 3;
+          $("search").disabled = !ready;
+          $("generate").disabled = !ready || !pipe.results.length;
+          $("lab-use-extract").disabled = !pipe.outputs[0];
+          updateStepper();
+        }
+
+        function setSandboxFile(file) {
+          if (!file) return;
+          if (!accepted.includes(ext(file.name)))
+            return status(
+              "sandbox-status",
+              "Only PDF and DOCX files are supported.",
+              "error",
+            );
+          if (file.size > MAX)
+            return status(
+              "sandbox-status",
+              "File exceeds the 20 MB limit.",
+              "error",
+            );
+          pipe.file = file;
+          $("sandbox-name").textContent = file.name;
+          resetSandbox(true);
+          status(
             "sandbox-status",
-            "Enter a question to search.",
+            "Ready. Run Extract to begin, or run straight to the index.",
+            "ok",
+          );
+          syncPipe();
+        }
+        $("sb-drop").onclick = () => $("sandbox-input").click();
+        $("sb-drop").onkeydown = (e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            $("sandbox-input").click();
+          }
+        };
+        $("sandbox-input").onchange = (e) => {
+          setSandboxFile(e.target.files[0]);
+          e.target.value = "";
+        };
+        dropTarget($("sb-drop"), setSandboxFile);
+
+        function resetSandbox(keepFile = false) {
+          const oldId = pipe.details && pipe.details.document_id;
+          if (oldId)
+            fetch(`/documents/sandbox/${encodeURIComponent(oldId)}`, {
+              method: "DELETE",
+            }).catch(() => {});
+          pipe.token++;
+          Object.assign(pipe, {
+            state: -1,
+            details: null,
+            outputs: [],
+            results: [],
+            answered: false,
+            busy: false,
+            auto: false,
+            view: -1,
+          });
+          if (!keepFile) {
+            pipe.file = null;
+            $("sandbox-name").textContent = "No file selected";
+            status("sandbox-status", "");
+          }
+          $("sandbox-question").value = "";
+          $("results").replaceChildren(
+            el("p", { class: "hint", text: "No evidence yet." }),
+          );
+          $("sandbox-answer").hidden = true;
+          showStageView(-1);
+          syncPipe();
+        }
+        $("reset").onclick = () => {
+          resetSandbox();
+        };
+        $("clear-sandbox").onclick = () => {
+          resetSandbox();
+          status("cleanup-status", "Sandbox cleared.", "ok");
+        };
+
+        /* ---- stage visualisations ---- */
+        function vizPages(pages) {
+          if (!Array.isArray(pages) || !pages.length) return null;
+          const lens = pages.map((p) => pageText(p).length),
+            max = Math.max(...lens, 1);
+          const shown = pages.slice(0, 60);
+          const bars = el(
+            "div",
+            {
+              class: "pages",
+              role: "img",
+              "aria-label": `Text length of ${pages.length} pages`,
+            },
+            ...shown.map((p, i) =>
+              el("div", {
+                class: "pg",
+                style: `--i:${i};height:${Math.max(6, (lens[i] / max) * 100)}%`,
+                title: `Page ${i + 1}: ${lens[i]} characters`,
+              }),
+            ),
+          );
+          const first = pageText(pages[0]).trim();
+          return el(
+            "div",
+            {},
+            bars,
+            el(
+              "div",
+              { class: "legend" },
+              el("span", { text: "Characters per page" }),
+              el("span", {
+                text:
+                  pages.length > 60
+                    ? `showing first 60 of ${pages.length}`
+                    : `${pages.length} pages`,
+              }),
+            ),
+            first
+              ? el(
+                  "div",
+                  { class: "quote" },
+                  el("small", { text: "Page 1 preview" }),
+                  first.slice(0, 480) + (first.length > 480 ? "…" : ""),
+                )
+              : null,
+          );
+        }
+        function vizChunks(chunks) {
+          if (!Array.isArray(chunks) || !chunks.length) return null;
+          const shown = chunks.slice(0, 120);
+          const detail = el("div", { class: "quote", "aria-live": "polite" });
+          const buttons = [];
+          const select = (i) => {
+            const c = shown[i];
+            detail.replaceChildren(
+              el("small", {
+                text: `Chunk ${(c.chunk_index ?? i) + 1}${c.page_number != null ? ` · page ${c.page_number}` : ""} · ${(c.text || "").length} characters`,
+              }),
+              c.text || "",
+            );
+            buttons.forEach((b, j) =>
+              b.setAttribute("aria-current", String(j === i)),
+            );
+          };
+          const row = el("div", {
+            class: "chunkbar",
+            role: "group",
+            "aria-label": "Chunks. Select one to read it.",
+          });
+          shown.forEach((c, i) => {
+            const b = el("button", {
+              class: "cb",
+              type: "button",
+              style: `flex-grow:${Math.max((c.text || "").length, 1)};--hue:${(i * 47) % 360};--i:${i}`,
+              "aria-label": `Chunk ${i + 1}`,
+              title: `Chunk ${i + 1}`,
+              onclick: () => select(i),
+            });
+            buttons.push(b);
+            row.append(b);
+          });
+          select(0);
+          return el(
+            "div",
+            {},
+            row,
+            el(
+              "div",
+              { class: "legend" },
+              el("span", {
+                text: "Bar width = chunk length · select a chunk to read it",
+              }),
+              el("span", {
+                text:
+                  chunks.length > 120
+                    ? `showing first 120 of ${chunks.length}`
+                    : "",
+              }),
+            ),
+            detail,
+          );
+        }
+        function vizEmbeddings(chunks) {
+          const rows = (chunks || [])
+            .slice(0, 8)
+            .filter((c) => Array.isArray(c.embedding) && c.embedding.length);
+          if (!rows.length) return null;
+          const cols = Math.min(64, rows[0].embedding.length),
+            cell = 10;
+          const cv = el("canvas", {
+            class: "heat",
+            role: "img",
+            "aria-label": `Heatmap of the first ${cols} dimensions for ${rows.length} chunk vectors`,
+          });
+          cv.width = cols * cell;
+          cv.height = rows.length * cell;
+          const ctx = cv.getContext("2d");
+          let m = 1e-9;
+          rows.forEach((c) => {
+            for (let x = 0; x < cols; x++)
+              m = Math.max(m, Math.abs(c.embedding[x]));
+          });
+          rows.forEach((c, r) => {
+            for (let x = 0; x < cols; x++) {
+              const v = c.embedding[x],
+                a = 0.08 + 0.92 * (Math.abs(v) / m);
+              ctx.fillStyle =
+                v >= 0 ? `rgba(44,79,224,${a})` : `rgba(217,119,6,${a})`;
+              ctx.fillRect(x * cell, r * cell, cell - 1, cell - 1);
+            }
+          });
+          const cap = el("span", { text: "Hover a cell to read its value" });
+          cv.addEventListener("mousemove", (e) => {
+            const b = cv.getBoundingClientRect(),
+              x = Math.floor(((e.clientX - b.left) / b.width) * cols),
+              r = Math.floor(((e.clientY - b.top) / b.height) * rows.length);
+            if (rows[r] && x >= 0 && x < cols)
+              cap.textContent = `Chunk ${(rows[r].chunk_index ?? r) + 1} · dimension ${x + 1} · ${rows[r].embedding[x].toFixed(4)}`;
+          });
+          cv.addEventListener(
+            "mouseleave",
+            () => (cap.textContent = "Hover a cell to read its value"),
+          );
+          return el(
+            "div",
+            {},
+            cv,
+            el(
+              "div",
+              { class: "legend" },
+              cap,
+              el("span", {
+                text: `Blue positive · amber negative · first ${cols} of ${rows[0].embedding.length} dims`,
+              }),
+            ),
+          );
+        }
+
+        function describe(i) {
+          const o = pipe.outputs[i];
+          if (i === 0)
+            return {
+              title: "Extraction complete",
+              summary: `${o.page_count} pages extracted.`,
+              metrics: [`Pages: ${o.page_count}`],
+              viz: vizPages(o.pages),
+              tech: o.pages,
+            };
+          if (i === 1)
+            return {
+              title: "Chunks complete",
+              summary: `${o.chunk_count} chunks created from extracted text.`,
+              metrics: [
+                `Chunks: ${o.chunk_count}`,
+                `Size: ${o.chunk_size} chars`,
+              ],
+              viz: vizChunks(o.chunks),
+              tech: (o.chunks || []).slice(0, 3),
+            };
+          if (i === 2) {
+            const preview = (o.chunks || [])
+              .slice(0, 3)
+              .map((c) => ({
+                chunk_index: c.chunk_index,
+                dimensions: c.embedding.length,
+                vector_preview: c.embedding.slice(0, 8),
+              }));
+            return {
+              title: "Embeddings complete",
+              summary: `${o.chunk_count} vectors created from the chunks.`,
+              metrics: [
+                `${o.dimension}-dimensional`,
+                o.model,
+                `Vectors: ${(o.chunks || []).length}`,
+              ],
+              viz: vizEmbeddings(o.chunks),
+              tech: {
+                model: o.model,
+                dimension: o.dimension,
+                vectors: (o.chunks || []).length,
+                preview,
+              },
+            };
+          }
+          if (i === 3)
+            return {
+              title: "Index complete",
+              summary: "Temporary sandbox index is ready for your question.",
+              metrics: ["Temporary index", `${o.chunk_count} chunks`],
+              viz: null,
+              tech: { document_id: o.document_id },
+            };
+          if (i === 4)
+            return {
+              title: "Search complete",
+              summary: `${pipe.results.length} evidence chunks found.`,
+              metrics: [`Evidence: ${pipe.results.length}`],
+              viz: null,
+              tech: pipe.results,
+            };
+          return {
+            title: "Answer generated",
+            summary:
+              "The answer was produced from the evidence shown. Sources are listed with it.",
+            metrics: [`Sources: ${(o.sources || []).length}`],
+            viz: null,
+            tech: {
+              answer: o.answer,
+              sources: (o.sources || []).map(
+                (s) =>
+                  s.chunk && {
+                    filename: s.chunk.filename,
+                    page: s.chunk.page_number,
+                  },
+              ),
+            },
+          };
+        }
+        function showStageView(i) {
+          if (i < 0 || !pipe.outputs[i]) {
+            $("stage-title").textContent = pipe.file
+              ? "Ready to run"
+              : "Choose a sandbox file";
+            $("stage-summary").textContent = pipe.file
+              ? "Each stage processes the output of the previous stage."
+              : "Each stage explains what happened and reuses cached work where possible. Select a completed stage above to revisit its output.";
+            $("metrics").replaceChildren();
+            $("viz").replaceChildren();
+            $("technical").textContent = "No output yet.";
+            return;
+          }
+          const d = describe(i);
+          $("stage-title").textContent = d.title;
+          $("stage-summary").textContent = d.summary;
+          $("metrics").replaceChildren(
+            ...d.metrics.map((m) => el("span", { class: "metric", text: m })),
+          );
+          $("viz").replaceChildren(...(d.viz ? [d.viz] : []));
+          $("technical").textContent = pretty(d.tech);
+        }
+
+        function renderResults() {
+          const root = $("results");
+          if (!pipe.results.length) {
+            root.replaceChildren(
+              el("p", {
+                class: "hint",
+                text: "No evidence found for this question.",
+              }),
+            );
+            return;
+          }
+          const max = Math.max(...pipe.results.map((r) => r.score), 1e-9);
+          root.replaceChildren(
+            ...pipe.results.map((r, i) => {
+              const fill = el("i");
+              requestAnimationFrame(() =>
+                requestAnimationFrame(
+                  () =>
+                    (fill.style.width =
+                      Math.max(2, (Math.max(r.score, 0) / max) * 100) + "%"),
+                ),
+              );
+              return el(
+                "article",
+                { class: "result", style: `--i:${i}` },
+                el(
+                  "header",
+                  {},
+                  el("strong", {
+                    text: `${i + 1}. ${r.chunk.filename} · page ${r.chunk.page_number}`,
+                  }),
+                  el("span", { class: "score", text: r.score.toFixed(3) }),
+                ),
+                el("div", { class: "bar", "aria-hidden": "true" }, fill),
+                el("p", { text: r.chunk.text }),
+              );
+            }),
+          );
+        }
+
+        async function runStage(next) {
+          if (!pipe.file) return false;
+          if (next === 4) {
+            if (pipe.state < 3) return false;
+            if (!$("sandbox-question").value.trim()) {
+              status("sandbox-status", "Enter a question to search.", "error");
+              $("sandbox-question").focus();
+              return false;
+            }
+          }
+          const token = pipe.token;
+          pipe.busy = true;
+          syncPipe();
+          status("sandbox-status", `Running ${STAGES[next]} stage…`);
+          try {
+            let out;
+            const post = (url, payload) =>
+              api(url, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload),
+              });
+            if (next === 0) {
+              const body = new FormData();
+              body.append("file", pipe.file);
+              out = await api("/documents/extract", { method: "POST", body });
+            } else if (next === 1)
+              out = await post(
+                `/documents/sandbox/chunk?chunk_size=${settings.chunkSize}&overlap=${settings.overlap}`,
+                pipe.details,
+              );
+            else if (next === 2)
+              out = await post(
+                `/documents/sandbox/embed?model=${encodeURIComponent(settings.model)}&batch_size=${settings.batchSize}`,
+                pipe.details,
+              );
+            else if (next === 3)
+              out = await post("/documents/sandbox/index", pipe.details);
+            else
+              out = await api(
+                `/documents/search?query=${encodeURIComponent($("sandbox-question").value.trim())}&limit=${settings.limit}&document_id=${encodeURIComponent(pipe.details.document_id)}&sandbox=true&model=${encodeURIComponent(settings.model)}`,
+              );
+            if (token !== pipe.token) return false;
+            pipe.outputs[next] = out;
+            if (next === 4) {
+              pipe.results = out.results || [];
+              pipe.answered = false;
+              pipe.outputs[5] = null;
+              renderResults();
+              $("sandbox-answer").hidden = true;
+            } else pipe.details = out;
+            pipe.state = Math.max(pipe.state, next);
+            pipe.view = next;
+            showStageView(next);
+            status(
+              "sandbox-status",
+              next === 3
+                ? "Index complete. Ask a question to search this file."
+                : `${STAGES[next]} complete.`,
+              "ok",
+            );
+            if (next === 3)
+              $("sandbox-question").focus({ preventScroll: true });
+            return true;
+          } catch (e) {
+            if (token === pipe.token)
+              status("sandbox-status", e.message, "error");
+            return false;
+          } finally {
+            if (token === pipe.token) {
+              pipe.busy = false;
+              syncPipe();
+            }
+          }
+        }
+        async function doGenerate() {
+          const q = $("sandbox-question").value.trim();
+          if (!q) {
+            status("sandbox-status", "Enter a question first.", "error");
+            $("sandbox-question").focus();
+            return;
+          }
+          const token = pipe.token;
+          pipe.busy = true;
+          syncPipe();
+          busy($("generate"), true);
+          status("sandbox-status", "Generating grounded answer…");
+          try {
+            const d = await api("/chat", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                question: q,
+                limit: 5,
+                document_id: pipe.details.document_id,
+                sandbox: true,
+                llm_provider: settings.llmProvider,
+                llm_model: settings.llmModel,
+                llm_api_key: settings.llmApiKey,
+              }),
+            });
+            if (token !== pipe.token) return;
+            renderAnswer($("sandbox-answer"), d);
+            pipe.outputs[5] = d;
+            pipe.answered = true;
+            pipe.view = 5;
+            showStageView(5);
+            status(
+              "sandbox-status",
+              "Answer generated from the displayed evidence.",
+              "ok",
+            );
+          } catch (e) {
+            if (token === pipe.token)
+              status("sandbox-status", e.message, "error");
+          } finally {
+            if (token === pipe.token) {
+              pipe.busy = false;
+              busy($("generate"), false);
+              syncPipe();
+            }
+          }
+        }
+        async function runAuto() {
+          if (pipe.busy || !pipe.file) return;
+          pipe.auto = true;
+          syncPipe();
+          const token = pipe.token;
+          try {
+            while (pipe.auto && token === pipe.token && pipe.state < 3) {
+              if (!(await runStage(pipe.state + 1))) break;
+              if (pipe.state < 3 && !reduceMotion.matches) await sleep(450);
+            }
+          } finally {
+            if (token === pipe.token) {
+              pipe.auto = false;
+              syncPipe();
+            }
+          }
+        }
+        $("run-next").onclick = () => {
+          if (pipe.state === 4) doGenerate();
+          else runStage(pipe.state + 1);
+        };
+        $("run-auto").onclick = runAuto;
+        $("pause-auto").onclick = () => {
+          pipe.auto = false;
+          $("pause-auto").hidden = true;
+          status("sandbox-status", "Pausing after the current stage…");
+        };
+        $("search").onclick = () => runStage(4);
+        $("generate").onclick = doGenerate;
+        $("sandbox-question").addEventListener("keydown", (e) => {
+          if (e.key === "Enter" && !$("search").disabled) {
+            e.preventDefault();
+            runStage(4);
+          }
+        });
+
+        /* ========================================================================
+     Sandbox: chunking lab (pure client-side)
+     ======================================================================== */
+        /* LAB-CORE-START */
+        function chunkText(text, size, overlap, mode) {
+          const n = text.length,
+            out = [];
+          if (!n) return out;
+          size = Math.max(1, size | 0);
+          overlap = Math.min(Math.max(0, overlap | 0), size - 1);
+          let start = 0;
+          while (start < n) {
+            let end = Math.min(start + size, n);
+            if (mode === "sentence" && end < n) {
+              const win = text.slice(start, end),
+                re = /[.!?]["')\]]?(?=\s)|\n\n/g;
+              let m,
+                last = -1;
+              while ((m = re.exec(win))) last = m.index + m[0].length;
+              if (last > size * 0.5) end = start + last;
+            }
+            out.push({
+              i: out.length,
+              start,
+              end,
+              text: text.slice(start, end),
+            });
+            if (end >= n) break;
+            let next = end - overlap;
+            if (next <= start) next = end;
+            if (mode === "sentence")
+              while (next < end && !/\s/.test(text[next - 1])) next++;
+            start = next;
+          }
+          return out;
+        }
+        const STOP = new Set(
+          "a an the and or of to in on for with is are was were be been it its this that as at by from how what when which who why do does did can will not no".split(
+            " ",
+          ),
+        );
+        const tok = (s) =>
+          (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map((t) =>
+            t.length > 3 && t.endsWith("s") && !t.endsWith("ss")
+              ? t.slice(0, -1)
+              : t,
+          );
+        function bm25(chunks, query, k1, b) {
+          const terms = [...new Set(tok(query).filter((t) => !STOP.has(t)))];
+          const docsT = chunks.map((c) => tok(c.text)),
+            N = docsT.length;
+          const avg = docsT.reduce((s, d) => s + d.length, 0) / (N || 1) || 1;
+          const df = new Map(terms.map((t) => [t, 0]));
+          docsT.forEach((d) => {
+            const s = new Set(d);
+            terms.forEach((t) => {
+              if (s.has(t)) df.set(t, df.get(t) + 1);
+            });
+          });
+          const scores = docsT.map((d) => {
+            if (!d.length) return 0;
+            const tf = new Map();
+            d.forEach((t) => {
+              if (df.has(t)) tf.set(t, (tf.get(t) || 0) + 1);
+            });
+            let s = 0;
+            terms.forEach((t) => {
+              const f = tf.get(t) || 0;
+              if (!f) return;
+              const idf = Math.log(
+                1 + (N - df.get(t) + 0.5) / (df.get(t) + 0.5),
+              );
+              s +=
+                (idf * f * (k1 + 1)) /
+                (f + k1 * (1 - b + (b * d.length) / avg));
+            });
+            return s;
+          });
+          return { terms, scores };
+        }
+        /* LAB-CORE-END */
+
+        const LAB_MAX = 40000;
+        const SAMPLES = [
+          {
+            name: "Data retention policy",
+            phrase: "seven years from the end of the fiscal year",
+            query: "How long are financial records kept?",
+            text: "Data Retention Policy\n\nPurpose. This policy defines how long the company keeps records and when they must be destroyed. It applies to every employee, contractor and system that creates or stores company information.\n\nFinancial records. Invoices, ledgers, tax filings and audit working papers are retained for seven years from the end of the fiscal year in which they were created. After that period the records are securely deleted unless a legal hold applies.\n\nEmployee records. Personnel files are kept for the duration of employment plus three years. Recruitment records for unsuccessful candidates are deleted after twelve months.\n\nCustomer data. Support tickets and account metadata are retained for as long as the account is active and for ninety days after closure. Customers may request earlier deletion, and the request must be completed within thirty days.\n\nBackups. Encrypted backups rotate on a thirty day cycle. Deleted data may remain in a backup until that cycle completes, but it must not be restored into production without approval from the security team.\n\nLegal holds. When litigation or an investigation is reasonably expected, the legal team issues a hold notice. Records covered by a hold must not be deleted, even if their normal retention period has expired, until the legal team releases the hold in writing.\n\nReview. The compliance team reviews this policy every year and publishes changes to all staff.",
+          },
+          {
+            name: "Product FAQ",
+            phrase: "within ten minutes of the request",
+            query: "How quickly does the password reset email arrive?",
+            text: "Frequently Asked Questions\n\nHow do I reset my password? Open the sign in page and choose Forgot password. Enter the email address on your account and we will send a reset link. The email arrives within ten minutes of the request. If it does not, check your spam folder and confirm the address is correct.\n\nCan I change my username? Usernames are permanent because they appear in shared links. You can change your display name at any time from the profile page.\n\nHow do I invite teammates? Workspace owners can invite people from the Members page. Invitations expire after seven days, and owners can resend them.\n\nWhat happens when I cancel? Your workspace becomes read only at the end of the billing period. You can export all data for thirty days afterwards, then it is permanently removed.\n\nDo you offer discounts? Registered nonprofits and schools receive a reduced rate. Contact support with proof of status and we will apply the discount to your next invoice.\n\nHow do I contact support? Use the chat button in the lower corner of any page. Support is available on weekdays and replies to email within one business day.",
+          },
+          {
+            name: "Research abstract",
+            phrase: "reduced retrieval errors by 18 percent",
+            query: "What did overlapping chunks improve?",
+            text: "Abstract. Retrieval augmented generation depends on how source documents are divided before they are embedded. We study the effect of chunk size and overlap on answer quality across four document collections covering legal, medical, technical and financial text.\n\nMethod. Each collection was split with chunk sizes from two hundred to two thousand characters and overlaps from zero to fifty percent. Questions were written by domain experts and every answer was verified against the source passage.\n\nResults. Very small chunks lost context and produced fragmentary answers, while very large chunks diluted the signal and ranked irrelevant passages highly. Moderate overlap reduced retrieval errors by 18 percent compared with no overlap, because facts that straddled a boundary stayed intact in at least one chunk.\n\nDiscussion. Sentence aware splitting gave a further small gain on narrative text but little on tables. Overlap increases storage and embedding cost, so the best setting balances accuracy against cost.\n\nConclusion. Practitioners should tune chunk size to the length of a typical answer and add overlap sufficient to protect sentence boundaries.",
+          },
+        ];
+        const lab = {
+          text: "",
+          chunks: [],
+          sel: -1,
+          revealed: 0,
+          playing: false,
+          timer: null,
+          hits: new Map(),
+          terms: [],
+          size: 800,
+          overlap: 120,
+          mode: "chars",
+        };
+        const hue = (i) => (i * 47) % 360;
+
+        function labDraw() {
+          const host = $("strip"),
+            n = lab.text.length || 1;
+          host.replaceChildren();
+          const laneEnds = [];
+          lab.chunks.forEach((c) => {
+            let l = laneEnds.findIndex((e) => e <= c.start);
+            if (l < 0) {
+              l = laneEnds.length;
+              laneEnds.push(0);
+            }
+            laneEnds[l] = c.end;
+            c.lane = l;
+          });
+          host.style.setProperty("--lanes", Math.max(1, laneEnds.length));
+          const frag = document.createDocumentFragment();
+          lab.chunks.forEach((c) => {
+            const b = el("button", {
+              class: "seg",
+              type: "button",
+              tabindex: "-1",
+              "data-i": c.i,
+              "aria-label": `Chunk ${c.i + 1}, characters ${c.start} to ${c.end}`,
+            });
+            b.style.left = (c.start / n) * 100 + "%";
+            b.style.width = `max(${((c.end - c.start) / n) * 100}%, 3px)`;
+            b.style.top = c.lane * 18 + "px";
+            b.style.setProperty("--hue", hue(c.i));
+            frag.append(b);
+          });
+          host.append(frag);
+          $("ruler-end").textContent = lab.text.length.toLocaleString();
+          labMarker();
+          labPaint();
+        }
+        function labMarker() {
+          const host = $("strip");
+          let m = host.querySelector(".marker");
+          const phrase = $("lab-phrase").value.trim(),
+            idx = phrase
+              ? lab.text.toLowerCase().indexOf(phrase.toLowerCase())
+              : -1;
+          if (idx < 0) {
+            if (m) m.remove();
+            return;
+          }
+          if (!m) {
+            m = el("div", { class: "marker", "aria-hidden": "true" });
+            host.append(m);
+          }
+          const n = lab.text.length || 1;
+          m.style.left = (idx / n) * 100 + "%";
+          m.style.width = `max(${(phrase.length / n) * 100}%, 4px)`;
+        }
+        function labPaint() {
+          const segs = $("strip").querySelectorAll(".seg");
+          const rovingTarget = lab.sel >= 0 ? lab.sel : 0;
+          segs.forEach((s, i) => {
+            s.classList.toggle("pending", i >= lab.revealed);
+            s.classList.toggle("sel", i === lab.sel);
+            const rank = lab.hits.get(i);
+            s.classList.toggle("hit", rank != null);
+            s.tabIndex = i === rovingTarget ? 0 : -1;
+          });
+          $("lab-counter").textContent = lab.chunks.length
+            ? `${lab.revealed} of ${lab.chunks.length} chunks shown.`
+            : "";
+          $("lab-back").disabled = lab.revealed <= 0;
+          $("lab-step").disabled = lab.revealed >= lab.chunks.length;
+        }
+        function highlight(parent, text, terms) {
+          if (!terms.length) {
+            parent.append(text);
+            return;
+          }
+          const re = new RegExp(`(${terms.map(esc).join("|")})`, "gi");
+          text.split(re).forEach((part, i) => {
+            if (i % 2) parent.append(el("mark", { text: part }));
+            else if (part) parent.append(part);
+          });
+        }
+        function labInspect() {
+          const box = $("inspector");
+          const c = lab.chunks[lab.sel];
+          if (!c) {
+            box.replaceChildren(
+              el("p", {
+                class: "muted",
+                style: "margin:0",
+                text: lab.chunks.length
+                  ? "Select a chunk, or press Play to watch the chunker walk through the text."
+                  : "Add some source text to see chunks.",
+              }),
+            );
+            return;
+          }
+          const prev = lab.chunks[c.i - 1],
+            next = lab.chunks[c.i + 1];
+          const a = prev
+            ? Math.max(0, Math.min(prev.end - c.start, c.end - c.start))
+            : 0;
+          const z = next
+            ? Math.max(0, Math.min(c.end - next.start, c.end - c.start - a))
+            : 0;
+          const body = el("div", { class: "body" });
+          if (a)
+            body.append(
+              el("span", {
+                class: "ov-prev",
+                title: "Shared with previous chunk",
+                text: c.text.slice(0, a),
+              }),
+            );
+          highlight(body, c.text.slice(a, c.text.length - z), lab.terms);
+          if (z)
+            body.append(
+              el("span", {
+                class: "ov-next",
+                title: "Shared with next chunk",
+                text: c.text.slice(c.text.length - z),
+              }),
+            );
+          box.replaceChildren(
+            el(
+              "header",
+              {},
+              el("b", { text: `Chunk ${c.i + 1} of ${lab.chunks.length}` }),
+              el("span", {
+                class: "muted",
+                text: `characters ${c.start}–${c.end} · ${c.text.length} long · ${a} shared before · ${z} shared after`,
+              }),
+            ),
+            body,
+          );
+        }
+        function labSelect(i) {
+          lab.sel = i;
+          if (i >= lab.revealed) lab.revealed = i + 1;
+          labPaint();
+          labInspect();
+        }
+
+        function labRecompute({ keepReveal = false } = {}) {
+          labPause();
+          lab.chunks = chunkText(lab.text, lab.size, lab.overlap, lab.mode);
+          if (!keepReveal) lab.revealed = lab.chunks.length;
+          lab.revealed = Math.min(lab.revealed, lab.chunks.length);
+          if (lab.sel >= lab.chunks.length) lab.sel = -1;
+          const total = lab.chunks.reduce((s, c) => s + c.text.length, 0),
+            n = lab.text.length;
+          $("ls-count").textContent = lab.chunks.length;
+          $("ls-avg").textContent = lab.chunks.length
+            ? Math.round(total / lab.chunks.length)
+            : 0;
+          $("ls-redundancy").textContent = n
+            ? Math.max(0, Math.round((total / n - 1) * 100)) + "%"
+            : "0%";
+          $("ls-length").textContent = n.toLocaleString();
+          labDraw();
+          labInspect();
+          labVerdict();
+          labSearch();
+        }
+        function labRefreshStrip() {
+          if ($("view-lab").hidden) return;
+          labDraw();
+        }
+
+        /* playback */
+        const speedMs = () => 1150 - Number($("lab-speed").value) * 100;
+        function labPause() {
+          lab.playing = false;
+          clearTimeout(lab.timer);
+          lab.timer = null;
+          const b = $("lab-play");
+          if (b) b.textContent = "▶ Play";
+        }
+        function labTick() {
+          if (!lab.playing) return;
+          if (lab.revealed >= lab.chunks.length) {
+            labPause();
+            return;
+          }
+          lab.revealed++;
+          lab.sel = lab.revealed - 1;
+          labPaint();
+          labInspect();
+          lab.timer = setTimeout(labTick, speedMs());
+        }
+        $("lab-play").onclick = () => {
+          if (lab.playing) return labPause();
+          if (!lab.chunks.length) return;
+          if (lab.revealed >= lab.chunks.length) {
+            lab.revealed = 0;
+            lab.sel = -1;
+          }
+          lab.playing = true;
+          $("lab-play").textContent = "❚❚ Pause";
+          labTick();
+        };
+        $("lab-step").onclick = () => {
+          labPause();
+          if (lab.revealed < lab.chunks.length) {
+            lab.revealed++;
+            lab.sel = lab.revealed - 1;
+            labPaint();
+            labInspect();
+          }
+        };
+        $("lab-back").onclick = () => {
+          labPause();
+          if (lab.revealed > 0) {
+            lab.revealed--;
+            lab.sel = lab.revealed - 1;
+            labPaint();
+            labInspect();
+          }
+        };
+        $("lab-reset").onclick = () => {
+          labPause();
+          lab.revealed = 0;
+          lab.sel = -1;
+          labPaint();
+          labInspect();
+        };
+        $("lab-speed").oninput = () => {
+          if (lab.playing) {
+            clearTimeout(lab.timer);
+            lab.timer = setTimeout(labTick, speedMs());
+          }
+        };
+
+        /* strip interaction */
+        const strip = $("strip");
+        const readout = (i) => {
+          const c = lab.chunks[i];
+          if (c)
+            $("strip-readout").textContent =
+              `Chunk ${i + 1}: characters ${c.start}–${c.end} (${c.text.length} long). Click to inspect.`;
+        };
+        strip.addEventListener("click", (e) => {
+          const b = e.target.closest(".seg");
+          if (b) labSelect(+b.dataset.i);
+        });
+        strip.addEventListener("mouseover", (e) => {
+          const b = e.target.closest(".seg");
+          if (b) readout(+b.dataset.i);
+        });
+        strip.addEventListener("focusin", (e) => {
+          const b = e.target.closest(".seg");
+          if (b) readout(+b.dataset.i);
+        });
+        strip.addEventListener("keydown", (e) => {
+          const b = e.target.closest(".seg");
+          if (!b) return;
+          let j = +b.dataset.i;
+          if (e.key === "ArrowRight" || e.key === "ArrowDown") j++;
+          else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j--;
+          else if (e.key === "Home") j = 0;
+          else if (e.key === "End") j = lab.chunks.length - 1;
+          else return;
+          e.preventDefault();
+          j = Math.max(0, Math.min(lab.chunks.length - 1, j));
+          labSelect(j);
+          const t = strip.querySelector(`.seg[data-i="${j}"]`);
+          if (t) t.focus();
+        });
+
+        /* controls */
+        const maxOverlap = (size) => Math.floor((size * 0.9) / 10) * 10;
+        function syncLabSliders() {
+          $("lab-size").value = lab.size;
+          $("lab-size-out").textContent = lab.size;
+          $("lab-overlap").max = maxOverlap(lab.size);
+          $("lab-overlap").value = lab.overlap;
+          $("lab-overlap-out").textContent = lab.overlap;
+          $("lab-mode").value = lab.mode;
+        }
+        $("lab-size").oninput = (e) => {
+          lab.size = +e.target.value;
+          lab.overlap = Math.min(lab.overlap, maxOverlap(lab.size));
+          syncLabSliders();
+          labRecompute();
+        };
+        $("lab-overlap").oninput = (e) => {
+          lab.overlap = +e.target.value;
+          syncLabSliders();
+          labRecompute();
+        };
+        $("lab-mode").onchange = (e) => {
+          lab.mode = e.target.value;
+          labRecompute();
+        };
+        $("lab-apply").onclick = () => {
+          settings.chunkSize = lab.size;
+          settings.overlap = lab.overlap;
+          store.set("rag-settings", JSON.stringify(settings));
+          fillSettingInputs();
+          toast(
+            `Live pipeline will use chunk size ${lab.size}, overlap ${lab.overlap}`,
+          );
+        };
+
+        /* source text */
+        function setLabText(t, note) {
+          lab.text = t.length > LAB_MAX ? t.slice(0, LAB_MAX) : t;
+          $("lab-text").value = lab.text;
+          $("lab-note").textContent =
+            (t.length > LAB_MAX
+              ? `Using the first ${LAB_MAX.toLocaleString()} of ${t.length.toLocaleString()} characters for responsiveness. `
+              : "") + (note || "");
+          lab.sel = -1;
+          labRecompute();
+        }
+        function applySample(i) {
+          const s = SAMPLES[i];
+          $("lab-phrase").value = s.phrase;
+          $("lab-query").value = s.query;
+          setLabText(s.text);
+        }
+        $("lab-sample").replaceChildren(
+          ...SAMPLES.map((s, i) =>
+            el("option", { value: String(i), text: s.name }),
+          ),
+          el("option", { value: "custom", text: "Custom text", hidden: true }),
+        );
+        $("lab-sample").onchange = (e) => {
+          if (e.target.value !== "custom") applySample(+e.target.value);
+        };
+        $("lab-text").oninput = debounce((e) => {
+          $("lab-sample").value = "custom";
+          setLabText(e.target.value);
+        }, 160);
+        $("lab-load").onclick = () => $("lab-file").click();
+        $("lab-file").onchange = async (e) => {
+          const f = e.target.files[0];
+          e.target.value = "";
+          if (!f) return;
+          if (f.size > 2 * 1024 * 1024)
+            return toast("Text files are limited to 2 MB in the lab", "error");
+          $("lab-sample").value = "custom";
+          setLabText(await f.text(), `Loaded ${f.name}.`);
+        };
+        $("lab-use-extract").onclick = () => {
+          const pages = pipe.outputs[0] && pipe.outputs[0].pages;
+          if (!Array.isArray(pages)) return;
+          const t = pages.map(pageText).join("\n\n").trim();
+          if (!t) return toast("The extracted file has no text", "error");
+          $("lab-sample").value = "custom";
+          $("lab-phrase").value = "";
+          setLabText(t, "Loaded from your sandbox file.");
+        };
+
+        /* boundary check */
+        function intact(chunks, idx, len) {
+          return chunks.some((c) => c.start <= idx && c.end >= idx + len);
+        }
+        function labVerdict() {
+          const v = $("lab-verdict"),
+            phrase = $("lab-phrase").value.trim();
+          labMarker();
+          v.className = "verdict";
+          if (!phrase) {
+            v.replaceChildren(
+              el(
+                "div",
+                {},
+                el("b", { text: "Enter a phrase" }),
+                el("span", {
+                  text: "Type a sentence or fact from the source to test it.",
+                }),
+              ),
+            );
+            return;
+          }
+          const idx = lab.text.toLowerCase().indexOf(phrase.toLowerCase());
+          if (idx < 0) {
+            v.classList.add("bad");
+            v.replaceChildren(
+              ic("alert"),
+              el(
+                "div",
+                {},
+                el("b", { text: "Phrase not found" }),
+                el("span", {
+                  text: "It does not appear in the current source text.",
+                }),
+              ),
+            );
+            return;
+          }
+          const containing = lab.chunks.filter(
+            (c) => c.start <= idx && c.end >= idx + phrase.length,
+          );
+          if (containing.length) {
+            v.classList.add("good");
+            v.replaceChildren(
+              ic("check"),
+              el(
+                "div",
+                {},
+                el("b", { text: "Intact" }),
+                el("span", {
+                  text: `Fully contained in ${containing.length === 1 ? "chunk" : "chunks"} ${containing.map((c) => c.i + 1).join(", ")}.`,
+                }),
+              ),
+            );
+          } else {
+            const touching = lab.chunks
+              .filter((c) => c.start < idx + phrase.length && c.end > idx)
+              .map((c) => c.i + 1);
+            v.classList.add("bad");
+            v.replaceChildren(
+              ic("alert"),
+              el(
+                "div",
+                {},
+                el("b", { text: "Split across a boundary" }),
+                el("span", {
+                  text: `No chunk holds the whole phrase. It is cut between chunks ${touching.join(" and ")}. Try more overlap, a larger chunk size, or sentence-aware splitting.`,
+                }),
+              ),
+            );
+          }
+        }
+        $("lab-phrase").oninput = debounce(labVerdict, 120);
+        $("lab-suggest").onclick = () => {
+          const phrase = $("lab-phrase").value.trim(),
+            idx = phrase
+              ? lab.text.toLowerCase().indexOf(phrase.toLowerCase())
+              : -1;
+          if (idx < 0)
+            return toast(
+              "Enter a phrase that appears in the source first",
+              "error",
+            );
+          for (let ov = 0; ov <= maxOverlap(lab.size); ov += 10) {
+            if (
+              intact(
+                chunkText(lab.text, lab.size, ov, lab.mode),
+                idx,
+                phrase.length,
+              )
+            ) {
+              lab.overlap = ov;
+              syncLabSliders();
+              labRecompute();
+              return toast(
+                ov === 0
+                  ? "No overlap needed at this size"
+                  : `Smallest working overlap: ${ov} characters`,
+              );
+            }
+          }
+          toast(
+            "No overlap keeps it whole at this size. Increase the chunk size.",
             "error",
           );
-        status("sandbox-status", "Searching evidence…");
-        try {
-          const d = await api(
-            `/documents/search?query=${encodeURIComponent(q)}&limit=${settings.limit}&document_id=${encodeURIComponent(details.document_id)}&sandbox=true&model=${encodeURIComponent(settings.model)}`,
-          );
-          results = d.results;
-          state = 4;
-          renderResults();
-          renderPipeline();
-          $("generate").disabled = !results.length;
-          status(
-            "sandbox-status",
-            `${results.length} evidence chunks found.`,
-            "ok",
-          );
-        } catch (e) {
-          status("sandbox-status", e.message, "error");
-        }
-      };
-      $("generate").onclick = async () => {
-        const q = $("sandbox-question").value.trim();
-        if (!q)
-          return status("sandbox-status", "Enter a question first.", "error");
-        status("sandbox-status", "Generating grounded answer…");
-        try {
-          const d = await api("/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({
-              question: q,
-              limit: 5,
-              document_id: details.document_id,
-              sandbox: true,
-              llm_provider: settings.llmProvider,
-              llm_model: settings.llmModel,
-              llm_api_key: settings.llmApiKey,
+        };
+
+        /* retrieval test */
+        function labSearch() {
+          lab.hits = new Map();
+          const q = $("lab-query").value.trim(),
+            root = $("lab-results");
+          const k1 = +$("lab-k1").value,
+            b = +$("lab-b").value,
+            topk = +$("lab-topk").value;
+          $("lab-k1-out").textContent = k1.toFixed(1);
+          $("lab-b-out").textContent = b.toFixed(2);
+          $("lab-topk-out").textContent = topk;
+          if (!q || !lab.chunks.length) {
+            lab.terms = [];
+            root.replaceChildren(
+              el("p", {
+                class: "hint",
+                text: "Enter a question to rank the chunks.",
+              }),
+            );
+            labPaint();
+            labInspect();
+            return;
+          }
+          const { terms, scores } = bm25(lab.chunks, q, k1, b);
+          lab.terms = terms;
+          const ranked = scores
+            .map((s, i) => ({ s, i }))
+            .filter((x) => x.s > 0)
+            .sort((a, z) => z.s - a.s)
+            .slice(0, topk);
+          ranked.forEach((r, rank) => lab.hits.set(r.i, rank));
+          if (!ranked.length) {
+            root.replaceChildren(
+              el("p", {
+                class: "hint",
+                text: "No chunk shares a keyword with this question. Embedding search can still match by meaning, which is where it beats keyword ranking.",
+              }),
+            );
+            labPaint();
+            labInspect();
+            return;
+          }
+          const top = ranked[0].s;
+          root.replaceChildren(
+            ...ranked.map((r, rank) => {
+              const c = lab.chunks[r.i],
+                fill = el("i");
+              requestAnimationFrame(() =>
+                requestAnimationFrame(
+                  () => (fill.style.width = (r.s / top) * 100 + "%"),
+                ),
+              );
+              const p = el("p");
+              highlight(
+                p,
+                c.text.length > 260 ? c.text.slice(0, 260) + "…" : c.text,
+                terms,
+              );
+              const art = el(
+                "article",
+                {
+                  class: "result",
+                  style: `--i:${rank};cursor:pointer`,
+                  tabindex: "0",
+                  role: "button",
+                  "aria-label": `Inspect chunk ${c.i + 1}`,
+                },
+                el(
+                  "header",
+                  {},
+                  el("strong", { text: `${rank + 1}. Chunk ${c.i + 1}` }),
+                  el("span", { class: "score", text: r.s.toFixed(3) }),
+                ),
+                el("div", { class: "bar", "aria-hidden": "true" }, fill),
+                p,
+              );
+              art.onclick = () => labSelect(c.i);
+              art.onkeydown = (e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  labSelect(c.i);
+                }
+              };
+              return art;
             }),
-          });
-          $("sandbox-answer").textContent =
-            d.answer +
-            "\n\nSources:\n" +
-            d.sources
-              .map(
-                (s, i) =>
-                  `[${i + 1}] ${s.chunk.filename}, page ${s.chunk.page_number}`,
-              )
-              .join("\n");
-          $("sandbox-answer").hidden = false;
-          status(
-            "sandbox-status",
-            "Answer generated from the displayed evidence.",
-            "ok",
           );
-        } catch (e) {
-          status("sandbox-status", e.message, "error");
+          root.prepend(
+            el("p", {
+              class: "hint",
+              style: "margin:12px 0 0",
+              text: `Query terms: ${terms.join(", ") || "none"}`,
+            }),
+          );
+          labPaint();
+          labInspect();
         }
-      };
-      $("clear-sandbox").onclick = () => { resetSandbox(); status("cleanup-status", "Sandbox cleared.", "ok"); };
-      $("delete-documents").onclick = async () => {
-        if (!confirm("Delete every indexed document? This cannot be undone.")) return;
-        try { await api("/documents", { method: "DELETE" }); await loadDocs(); status("cleanup-status", "All indexed documents deleted.", "ok"); }
-        catch (e) { status("cleanup-status", e.message, "error"); }
-      };
-      $("clear-history").onclick = async () => {
-        if (!confirm("Clear your chat history? This cannot be undone.")) return;
-        try { await api("/chat/history", { method: "DELETE" }); status("cleanup-status", "Chat history cleared.", "ok"); }
-        catch (e) { status("cleanup-status", e.message, "error"); }
-      };
-      $("history-clear").onclick = async () => {
-        if (!confirm("Clear your chat history? This cannot be undone.")) return;
-        try {
-          await api("/chat/history", { method: "DELETE" });
-          await loadHistory();
-          status("history-status", "Chat history cleared.", "ok");
-        } catch (e) { status("history-status", e.message, "error"); }
-      };
-      $("ask").onclick = async () => {
-        const q = $("question").value.trim();
-        if (!q)
-          return status("chat-status", "Enter a question first.", "error");
-        status("chat-status", "Searching and generating…");
-        try {
-          const d = await api("/chat", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ question: q, limit: 5, llm_provider: settings.llmProvider, llm_model: settings.llmModel, llm_api_key: settings.llmApiKey }),
-          });
-          $("answer").textContent =
-            d.answer +
-            "\n\nSources:\n" +
-            d.sources
-              .map(
-                (s, i) =>
-                  `[${i + 1}] ${s.chunk.filename}, page ${s.chunk.page_number}`,
-              )
-              .join("\n");
-          $("answer").hidden = false;
-          status("chat-status", "Answer generated.", "ok");
-        } catch (e) {
-          status("chat-status", e.message, "error");
-        }
-      };
-      renderPipeline();
-      loadSettings();
-      loadDocs();
-      loadHistory();
+        const labSearchDebounced = debounce(labSearch, 120);
+        ["lab-query", "lab-k1", "lab-b", "lab-topk"].forEach(
+          (id) => ($(id).oninput = labSearchDebounced),
+        );
+
+        /* ========================================================================
+     Init
+     ======================================================================== */
+        applyTheme();
+        loadSettings();
+        lab.size = Math.min(2000, Math.max(200, settings.chunkSize));
+        lab.overlap = Math.min(settings.overlap, maxOverlap(lab.size));
+        lab.overlap = Math.round(lab.overlap / 10) * 10;
+        syncLabSliders();
+        applySample(0);
+        $("lab-size").value = lab.size;
+        showStageView(-1);
+        syncPipe();
+        showTab(location.hash.slice(1), { push: false });
+        loadDocs();
+        window.addEventListener("pagehide", labPause);
+      })();
     </script>
   </body>
 </html>
