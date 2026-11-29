@@ -4,6 +4,7 @@ from __future__ import annotations
 import math
 import re
 from collections import Counter
+from functools import lru_cache
 
 from app.schemas import EmbeddedChunk
 
@@ -45,12 +46,18 @@ def hybrid(query: str, semantic: list[tuple[float, EmbeddedChunk]], lexical: lis
     return sorted(scored, key=lambda pair: pair[0], reverse=True)[:limit]
 
 
+@lru_cache(maxsize=2)
+def _load_reranker(model_name: str):
+    from sentence_transformers import CrossEncoder
+
+    return CrossEncoder(model_name)
+
+
 def rerank(query: str, results: list[tuple[float, EmbeddedChunk]], model_name: str | None = None) -> list[tuple[float, EmbeddedChunk]]:
     if not results:
         return []
     try:
-        from sentence_transformers import CrossEncoder
-        model = CrossEncoder(model_name or "cross-encoder/ms-marco-MiniLM-L-6-v2")
+        model = _load_reranker(model_name or "cross-encoder/ms-marco-MiniLM-L-6-v2")
         scores = model.predict([(query, item.text) for _, item in results])
         return sorted(zip((float(score) for score in scores), (item for _, item in results)), key=lambda pair: pair[0], reverse=True)
     except Exception:

@@ -5,13 +5,15 @@ import urllib.request
 from app.config import GEMINI_API_KEY, GEMINI_MODEL
 
 
-def answer(question: str, sources: list[dict]) -> str:
-    if not GEMINI_API_KEY:
+def answer(question: str, sources: list[dict], model: str | None = None, api_key: str | None = None) -> str:
+    api_key = api_key or GEMINI_API_KEY
+    model = model or GEMINI_MODEL
+    if not api_key:
         raise RuntimeError("GEMINI_API_KEY is not configured")
     context = "\n\n".join(f"[{i + 1}] {source['text']} (page {source['page_number']}, {source['filename']})" for i, source in enumerate(sources))
     prompt = f"Answer using only the sources below. If they do not contain the answer, say so. Cite sources like [1].\n\nSources:\n{context}\n\nQuestion: {question}"
     body = json.dumps({"contents": [{"parts": [{"text": prompt}]}]}).encode()
-    request = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent?key={GEMINI_API_KEY}", data=body, headers={"Content-Type": "application/json"})
+    request = urllib.request.Request(f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent?key={api_key}", data=body, headers={"Content-Type": "application/json"})
     try:
         with urllib.request.urlopen(request, timeout=60) as response:
             data = json.loads(response.read())

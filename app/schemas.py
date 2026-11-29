@@ -73,6 +73,11 @@ class ChatRequest(BaseModel):
     question: str = Field(..., min_length=1)
     limit: int = Field(5, ge=1, le=20)
     rerank: bool = True
+    document_id: str | None = None
+    sandbox: bool = False
+    llm_provider: str = "gemini"
+    llm_model: str | None = None
+    llm_api_key: str | None = None
 
 
 class ChatResponse(BaseModel):

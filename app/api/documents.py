@@ -28,6 +28,86 @@ def list_documents(username: str = Depends(current_user)) -> list[IndexedDocumen
     return [IndexedDocument.model_validate(dict(row)) for row in rows]
 
 
+@router.delete("", status_code=status.HTTP_204_NO_CONTENT)
+def remove_all_documents(username: str = Depends(current_user)) -> None:
+    with connect() as database:
+        rows = database.execute("SELECT document_id FROM documents WHERE username = ?", (username,)).fetchall()
+    try:
+        for row in rows:
+            delete_vectors(row["document_id"])
+    except RuntimeError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    with connect() as database:
+        database.execute("DELETE FROM documents WHERE username = ?", (username,))
+        database.commit()
+
+
+@router.post("/sandbox/index", response_model=EmbeddedDocument)
+async def sandbox_index(document: EmbeddedDocument) -> EmbeddedDocument:
+    """Index one sandbox result without persisting it in the document library."""
+    try:
+        await run_in_threadpool(upsert, document.chunks)
+    except RuntimeError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    return document
+
+
+@router.delete("/sandbox/{document_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def remove_sandbox_index(document_id: str) -> None:
+    try:
+        await run_in_threadpool(delete_vectors, document_id)
+    except RuntimeError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+
+
+@router.post("/sandbox/chunk", response_model=ChunkedDocument)
+def sandbox_chunk(document: ExtractedDocument, chunk_size: int = 1000, overlap: int = 200) -> ChunkedDocument:
+    _check_chunk_settings(chunk_size, overlap)
+    return chunk_document(document, chunk_size, overlap)
+
+
+@router.post("/sandbox/embed", response_model=EmbeddedDocument)
+async def sandbox_embed(document: ChunkedDocument, model: str = DEFAULT_MODEL, batch_size: int = 32) -> EmbeddedDocument:
+    if batch_size < 1:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST, "batch_size must be at least 1")
+    try:
+        return await run_in_threadpool(embed_chunks, document, model, batch_size)
+    except EmbeddingError as exc:
+        raise HTTPException(status.HTTP_422_UNPROCESSABLE_CONTENT, str(exc)) from exc
+
+
+@router.get("/{document_id}/inspect", response_model=EmbeddedDocument)
+async def inspect_document(document_id: str, username: str = Depends(current_user)) -> EmbeddedDocument:
+    """Return the stored chunks and vectors used by the sandbox."""
+    with connect() as database:
+        owned = database.execute(
+            "SELECT 1 FROM documents WHERE document_id = ? AND username = ?",
+            (document_id, username),
+        ).fetchone()
+    if not owned:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Document is not indexed")
+    try:
+        chunks = await run_in_threadpool(scroll, 10000, document_id)
+    except RuntimeError as exc:
+        raise HTTPException(status.HTTP_502_BAD_GATEWAY, str(exc)) from exc
+    if not chunks:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, "Indexed document has no chunks")
+    first = chunks[0]
+    return EmbeddedDocument(
+        document_id=first.document_id,
+        filename=first.filename,
+        file_type=first.file_type,
+        page_count=max(chunk.page_number for chunk in chunks),
+        chunk_size=max(chunk.char_count for chunk in chunks),
+        overlap=0,
+        chunk_count=len(chunks),
+        model=DEFAULT_MODEL,
+        dimension=len(first.embedding),
+        normalized=True,
+        chunks=chunks,
+    )
+
+
 async def _read_document(file: UploadFile) -> ExtractedDocument:
     filename = file.filename or ""
     if Path(filename).suffix.lower() not in ALLOWED_EXTENSIONS:
@@ -140,6 +220,7 @@ async def search_documents(
     query: str,
     limit: int = 5,
     document_id: str | None = None,
+    sandbox: bool = False,
     model: str = DEFAULT_MODEL,
     username: str = Depends(current_user),
 ) -> SearchResponse:
@@ -153,7 +234,7 @@ async def search_documents(
         allowed = None
         with connect() as database:
             allowed = {row["document_id"] for row in database.execute("SELECT document_id FROM documents WHERE username = ?", (username,))}
-        if document_id and document_id not in allowed:
+        if document_id and not sandbox and document_id not in allowed:
             matches = []
         else:
             semantic = await run_in_threadpool(search, vector, limit * 10, document_id)

@@ -6,14 +6,15 @@
     <title>Knowledge Base</title>
     <style>
       :root {
-        --bg: #f6f7fb;
+        --bg: #f5f7fb;
         --card: #fff;
-        --ink: #172033;
-        --muted: #68748a;
-        --line: #dfe4ee;
-        --blue: #316cf4;
+        --ink: #162033;
+        --muted: #667085;
+        --line: #dfe4ed;
+        --blue: #315efb;
+        --soft: #eef3ff;
+        --green: #087443;
         --red: #b42318;
-        --green: #19724a;
       }
       * {
         box-sizing: border-box;
@@ -29,7 +30,7 @@
           sans-serif;
       }
       .shell {
-        max-width: 1100px;
+        max-width: 1180px;
         margin: auto;
         padding: 32px 20px 64px;
       }
@@ -40,12 +41,12 @@
         margin-top: 0;
       }
       h1 {
-        font-size: 30px;
+        font-size: 32px;
         margin-bottom: 4px;
       }
       h2 {
         font-size: 19px;
-        margin-bottom: 4px;
+        margin-bottom: 5px;
       }
       .muted {
         color: var(--muted);
@@ -54,7 +55,7 @@
         display: flex;
         gap: 4px;
         border-bottom: 1px solid var(--line);
-        margin-bottom: 20px;
+        margin: 24px 0;
       }
       .tabs button {
         border: 0;
@@ -72,23 +73,28 @@
         display: grid;
         gap: 18px;
       }
+      .settings-grid {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 14px;
+      }
       .card {
         background: var(--card);
         border: 1px solid var(--line);
-        border-radius: 14px;
+        border-radius: 16px;
         padding: 22px;
       }
       .drop {
         border: 2px dashed var(--line);
         border-radius: 12px;
-        padding: 28px;
+        padding: 25px;
         text-align: center;
         cursor: pointer;
       }
       .drop:hover,
       .drop.over {
         border-color: var(--blue);
-        background: #eaf0ff;
+        background: var(--soft);
       }
       .drop strong {
         display: block;
@@ -98,28 +104,26 @@
         color: var(--muted);
         font-size: 13px;
       }
-      .button-row {
-        display: flex;
-        gap: 8px;
-        flex-wrap: wrap;
-        margin-top: 16px;
-      }
-      button {
+      button,
+      input,
+      select {
         font: inherit;
         border: 1px solid var(--line);
-        border-radius: 8px;
-        background: #fff;
+        border-radius: 9px;
+        padding: 9px 12px;
         color: var(--ink);
-        padding: 8px 13px;
+        background: #fff;
+      }
+      button {
         cursor: pointer;
       }
       button:hover {
         border-color: var(--blue);
         color: var(--blue);
       }
-      button:focus-visible {
-        outline: 2px solid var(--blue);
-        outline-offset: 2px;
+      button:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
       }
       .primary {
         background: var(--blue);
@@ -129,35 +133,58 @@
       .danger {
         color: var(--red);
       }
+      .button-row {
+        display: flex;
+        gap: 9px;
+        align-items: center;
+        flex-wrap: wrap;
+        margin-top: 15px;
+      }
       .status {
         min-height: 22px;
-        margin: 14px 0 0;
+        margin: 13px 0 0;
         color: var(--muted);
       }
       .status.error {
         color: var(--red);
         background: #fff0ee;
         border-radius: 8px;
-        padding: 9px 11px;
+        padding: 9px;
       }
       .status.ok {
         color: var(--green);
       }
       .docs {
         display: grid;
-        gap: 10px;
+        gap: 9px;
+      }
+      .history {
+        display: grid;
+        gap: 12px;
+      }
+      .history-item {
+        border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 15px;
+      }
+      .history-question {
+        font-weight: 700;
+        margin-bottom: 8px;
+      }
+      .history-answer {
+        white-space: pre-wrap;
       }
       .doc {
         display: flex;
         align-items: center;
-        gap: 14px;
+        gap: 12px;
         border: 1px solid var(--line);
         border-radius: 10px;
-        padding: 14px;
+        padding: 13px;
       }
       .doc-main {
-        min-width: 0;
         flex: 1;
+        min-width: 0;
       }
       .doc-name {
         font-weight: 700;
@@ -170,64 +197,30 @@
         font:
           12px ui-monospace,
           monospace;
-        overflow: hidden;
-        text-overflow: ellipsis;
       }
       .badge {
         font-size: 11px;
         text-transform: uppercase;
         color: var(--green);
-        background: #eaf8f0;
+        background: #e7f7ef;
         border-radius: 99px;
         padding: 4px 8px;
       }
       .empty {
         text-align: center;
         color: var(--muted);
-        padding: 22px;
+        padding: 20px;
       }
-      .sandbox-grid {
-        display: grid;
-        grid-template-columns: 260px 1fr;
+      .sandbox-head {
+        display: flex;
+        justify-content: space-between;
         gap: 18px;
+        align-items: end;
+        flex-wrap: wrap;
       }
-      .steps {
-        display: grid;
-        gap: 10px;
-      }
-      .step {
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 14px;
-      }
-      .step[data-state="active"] {
-        border-color: var(--blue);
-        background: #eaf0ff;
-      }
-      .step[data-state="done"] {
-        border-color: #9bd2b5;
-      }
-      .step-title {
-        font-weight: 700;
-      }
-      .step-state {
-        float: right;
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .output,
-      .answer {
-        margin-top: 10px;
-        background: #f7f8fb;
-        border-radius: 8px;
-        padding: 10px;
-        white-space: pre-wrap;
-        word-break: break-word;
-        font:
-          12px/1.5 ui-monospace,
-          monospace;
-        max-height: 260px;
-        overflow: auto;
+      .sandbox-head label {
+        min-width: 280px;
+        flex: 1;
       }
       label {
         display: grid;
@@ -235,19 +228,117 @@
         color: var(--muted);
         font-size: 13px;
       }
+      select,
       input {
-        font: inherit;
+        width: 100%;
+      }
+      .pipeline {
+        display: grid;
+        grid-template-columns: repeat(6, 1fr);
+        gap: 8px;
+        margin: 20px 0;
+      }
+      .stage {
         border: 1px solid var(--line);
+        border-radius: 12px;
+        padding: 12px 10px;
+        min-height: 76px;
+        background: #fff;
+      }
+      .stage small {
+        display: block;
+        color: var(--muted);
+        margin-top: 5px;
+      }
+      .stage.active {
+        border-color: var(--blue);
+        background: var(--soft);
+      }
+      .stage.done {
+        border-color: #94d2b1;
+      }
+      .workspace {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+      }
+      .workspace > section:first-child {
+        grid-column: 1 / -1;
+      }
+      #evidence-panel {
+        grid-column: 1;
+      }
+      #answer-panel {
+        grid-column: 2;
+        grid-row: 2;
+      }
+      .metric {
+        display: inline-block;
+        margin: 5px 8px 0 0;
+        padding: 7px 10px;
+        background: #f2f4f8;
         border-radius: 8px;
-        padding: 8px 10px;
-        color: var(--ink);
+        font-size: 13px;
+      }
+      .result {
+        border: 1px solid var(--line);
+        border-radius: 10px;
+        padding: 13px;
+        margin-top: 10px;
+      }
+      .result strong {
+        font-size: 13px;
+      }
+      .score {
+        float: right;
+        color: var(--blue);
+        font-size: 12px;
+      }
+      .result p {
+        margin: 7px 0 0;
+        color: #455064;
+      }
+      .answer {
+        white-space: pre-wrap;
+        background: #f7f8fb;
+        border-radius: 10px;
+        padding: 14px;
+        margin-top: 12px;
+      }
+      .technical {
+        white-space: pre-wrap;
+        word-break: break-word;
+        background: #f7f8fb;
+        border-radius: 8px;
+        padding: 10px;
+        font:
+          12px/1.5 ui-monospace,
+          monospace;
+        max-height: 260px;
+        overflow: auto;
       }
       [hidden] {
         display: none !important;
       }
-      @media (max-width: 700px) {
-        .sandbox-grid {
+      @media (max-width: 800px) {
+        .settings-grid {
           grid-template-columns: 1fr;
+        }
+        .pipeline {
+          grid-template-columns: repeat(3, 1fr);
+        }
+        .workspace {
+          grid-template-columns: 1fr;
+        }
+        #evidence-panel,
+        #answer-panel {
+          grid-column: 1;
+          grid-row: auto;
+        }
+      }
+      @media (max-width: 500px) {
+        .pipeline {
+          grid-template-columns: repeat(2, 1fr);
         }
         .doc {
           align-items: flex-start;
@@ -261,205 +352,558 @@
       <header>
         <h1>Knowledge Base</h1>
         <p class="muted">
-          Index documents, inspect how retrieval works, and ask questions over
-          your files.
+          Index documents, inspect the retrieval pipeline, and ask grounded
+          questions.
         </p>
       </header>
       <nav class="tabs" role="tablist">
-        <button
-          role="tab"
-          aria-selected="true"
-          aria-controls="documents-panel"
-          id="documents-tab"
-        >
+        <button role="tab" aria-selected="true" id="documents-tab">
           Documents</button
-        ><button
-          role="tab"
-          aria-selected="false"
-          aria-controls="sandbox-panel"
-          id="sandbox-tab"
-        >
+        ><button role="tab" aria-selected="false" id="sandbox-tab">
           Sandbox
+        </button><button role="tab" aria-selected="false" id="history-tab">
+          Chat History
+        </button><button role="tab" aria-selected="false" id="settings-tab">
+          Settings
         </button>
       </nav>
       <main>
-        <section id="documents-panel" class="panel" role="tabpanel">
+        <section id="documents-panel" class="panel">
           <section class="card">
-            <h2>Add documents</h2>
+            <h2>Add a document</h2>
             <p class="muted">
-              Drop a PDF or DOCX here. It will be chunked, embedded, and indexed
-              automatically.
+              Upload once. Chunks and embeddings are reused everywhere else.
             </p>
             <div class="drop" id="drop" role="button" tabindex="0">
-              <strong>Drop a document here</strong
-              ><span>or click to browse · PDF, DOCX · max 20 MB</span>
+              <strong>Drop a PDF or DOCX here</strong
+              ><span>or click to browse · max 20 MB</span>
             </div>
             <input id="file" type="file" accept=".pdf,.docx" hidden />
             <p id="upload-status" class="status" role="status"></p>
           </section>
           <section class="card">
             <h2>Indexed documents</h2>
-            <p class="muted">
-              Remove a document to delete its metadata and vectors.
-            </p>
             <div id="documents" class="docs">
               <p class="empty">Loading documents…</p>
             </div>
-            <p id="list-status" class="status" role="status"></p>
+            <p id="list-status" class="status"></p>
           </section>
           <section class="card">
             <h2>Ask your knowledge base</h2>
             <label
               >Question<input
                 id="question"
-                placeholder="What would you like to know?"
+                placeholder="e.g. What is the retention policy?"
             /></label>
             <div class="button-row">
-              <button class="primary" id="ask">Ask</button>
+              <button class="primary" id="ask">Ask question</button>
             </div>
-            <p id="chat-status" class="status" role="status"></p>
+            <p id="chat-status" class="status"></p>
             <div id="answer" class="answer" hidden></div>
           </section>
         </section>
-        <section id="sandbox-panel" class="panel" role="tabpanel" hidden>
+        <section id="sandbox-panel" class="panel" hidden>
           <section class="card">
-            <h2>Pipeline sandbox</h2>
-            <p class="muted">
-              Choose a file from this session and run each stage manually.
-              Sandbox results do not change the document library.
-            </p>
-            <div class="button-row">
-              <button id="sandbox-file">Choose a sandbox file</button
-              ><span id="sandbox-name" class="muted">No file selected</span>
+            <div class="sandbox-head">
+              <div>
+                <h2>Pipeline sandbox</h2>
+                <p class="muted">Upload a file and run every stage on fresh data. Nothing is saved to Documents.</p>
+              </div>
+              <button id="sandbox-file" class="primary">Choose sandbox file</button>
+              <span id="sandbox-name" class="muted">No file selected</span>
+              <input id="sandbox-input" type="file" accept=".pdf,.docx" hidden />
             </div>
             <p id="sandbox-status" class="status" role="status"></p>
           </section>
-          <section class="card sandbox-grid">
-            <div class="steps" id="steps"></div>
-            <div>
-              <h2 id="step-heading">Select a file to begin</h2>
-              <p class="muted">
-                The sandbox shows the data passed between each RAG stage.
-              </p>
-              <div id="step-output" class="output">No output yet.</div>
-              <div class="button-row">
-                <button id="previous">Previous</button
-                ><button class="primary" id="next">Run next step</button>
-              </div>
+          <section class="card">
+            <div class="pipeline" id="pipeline"></div>
+            <div class="button-row">
+              <button id="run-next" class="primary" disabled>
+                Run next stage</button
+              ><button id="reset">Reset</button>
             </div>
+          </section>
+          <section class="workspace">
+            <section class="card">
+              <h2 id="stage-title">Choose a sandbox file</h2>
+              <p id="stage-summary" class="muted">
+                Each stage explains what happened and reuses cached work where
+                possible.
+              </p>
+              <div id="metrics"></div>
+              <details>
+                <summary>Technical details</summary>
+                <div id="technical" class="technical">No output yet.</div>
+              </details>
+            </section>
+            <section id="evidence-panel" class="card">
+              <h2>Evidence</h2>
+              <label
+                >Question<input
+                  id="sandbox-question"
+                  placeholder="Ask a question about this document"
+                  disabled
+              /></label>
+              <div class="button-row">
+                <button id="search" disabled>Search evidence</button
+                ><button id="generate" class="primary" disabled>
+                  Generate answer
+                </button>
+              </div>
+              <div id="results"></div>
+            </section>
+            <section id="answer-panel" class="card">
+              <h2>Answer</h2>
+              <div id="sandbox-answer" class="answer" hidden></div>
+            </section>
+          </section>
+        </section>
+        <section id="history-panel" class="panel" hidden>
+          <section class="card">
+            <div class="sandbox-head">
+              <div>
+                <h2>Chat history</h2>
+                <p class="muted">Your latest grounded questions and answers.</p>
+              </div>
+              <button id="history-clear" class="danger">Clear history</button>
+            </div>
+            <p id="history-status" class="status" role="status"></p>
+            <div id="history" class="history">
+              <p class="empty">Loading chat history…</p>
+            </div>
+          </section>
+        </section>
+        <section id="settings-panel" class="panel" hidden>
+          <section class="card">
+            <h2>Sandbox configuration</h2>
+            <p class="muted">These browser-local settings control the interactive sandbox only.</p>
+            <div class="settings-grid">
+              <label>Embedding model<input id="setting-model" /></label>
+              <label>Chunk size<input id="setting-chunk-size" type="number" min="1" /></label>
+              <label>Chunk overlap<input id="setting-overlap" type="number" min="0" /></label>
+              <label>Embedding batch size<input id="setting-batch-size" type="number" min="1" /></label>
+              <label>Search result limit<input id="setting-limit" type="number" min="1" max="100" /></label>
+            </div>
+            <div class="button-row"><button class="primary" id="save-settings">Save settings</button><button id="reset-settings">Restore defaults</button></div>
+            <p id="settings-status" class="status" role="status"></p>
+          </section>
+          <section class="card">
+            <h2>Cleanup</h2>
+            <p class="muted">These actions permanently remove data after confirmation.</p>
+            <div class="button-row"><button id="clear-sandbox">Clear current sandbox</button><button id="delete-documents" class="danger">Delete all indexed documents</button><button id="clear-history" class="danger">Clear chat history</button></div>
+            <p id="cleanup-status" class="status" role="status"></p>
+          </section>
+          <section class="card">
+            <h2>Answer model</h2>
+            <p class="muted">Choose the provider and model used when generating answers. The API key is masked and stored only in this browser.</p>
+            <div class="settings-grid">
+              <label>Provider<select id="setting-llm-provider"><option value="gemini">Google Gemini</option></select></label>
+              <label>LLM model<input id="setting-llm-model" placeholder="gemini-2.0-flash" /></label>
+              <label>API key<input id="setting-llm-key" type="password" autocomplete="off" /></label>
+            </div>
+            <div class="button-row"><button id="toggle-llm-key">Show key</button></div>
+            <p id="llm-status" class="status" role="status"></p>
           </section>
         </section>
       </main>
     </div>
     <script>
-      const MAX=20*1024*1024,accepted=[".pdf",".docx"],$=id=>document.getElementById(id),ext=n=>n.slice(n.lastIndexOf(".")).toLowerCase();let sandboxFile=null,step=-1,data={};
-      function setStatus(el,text,kind=""){el.textContent=text;el.className="status "+kind}async function api(url,opt={}){const r=await fetch(url,opt),d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.detail||`Request failed (${r.status})`);return d}function tab(name){for(const n of ["documents","sandbox"]){const a=n===name;$(`${n}-tab`).setAttribute("aria-selected",a);$(`${n}-panel`).hidden=!a}}document.querySelectorAll("[role=tab]").forEach(b=>b.onclick=()=>tab(b.id.replace("-tab","")));
-      function renderDocs(items){const root=$("documents");root.replaceChildren();if(!items.length){root.innerHTML='<p class="empty">No indexed documents yet.</p>';return}for(const d of items){const row=document.createElement("article");row.className="doc";row.innerHTML='<div class="doc-main"><div class="doc-name"></div><div class="doc-id"></div></div><span class="badge">Indexed</span><button class="danger">Remove</button>';row.querySelector(".doc-name").textContent=d.filename;row.querySelector(".doc-id").textContent=d.document_id;row.querySelector("button").onclick=async()=>{if(!confirm(`Remove ${d.filename}? Its vectors will also be deleted.`))return;try{await api(`/documents/${encodeURIComponent(d.document_id)}`,{method:"DELETE"});row.remove();if(!$("documents").children.length)renderDocs([]);setStatus($("list-status"),`${d.filename} removed.` ,"ok")}catch(e){setStatus($("list-status"),e.message,"error")}};root.append(row)}}async function loadDocs(){try{renderDocs(await api("/documents"))}catch(e){setStatus($("list-status"),e.message,"error")}}
-      async function indexFile(file){if(!accepted.includes(ext(file.name)))return setStatus($("upload-status"),"Only PDF and DOCX files are supported.","error");if(file.size>MAX)return setStatus($("upload-status"),"File exceeds the 20 MB limit.","error");setStatus($("upload-status"),`Indexing ${file.name}…`);const body=new FormData();body.append("file",file);try{const d=await api("/documents/index",{method:"POST",body});setStatus($("upload-status"),`${d.filename} indexed (${d.chunk_count} chunks).`,"ok");await loadDocs()}catch(e){setStatus($("upload-status"),e.message,"error")}}
-      $("drop").onclick=()=>$("file").click();$("drop").onkeydown=e=>{if(e.key==="Enter"||e.key===" ")$("file").click()};$("file").onchange=e=>e.target.files[0]&&indexFile(e.target.files[0]);["dragenter","dragover"].forEach(t=>$("drop").addEventListener(t,e=>{e.preventDefault();$("drop").classList.add("over")}));$("drop").ondragleave=()=>$("drop").classList.remove("over");$("drop").ondrop=e=>{e.preventDefault();$("drop").classList.remove("over");if(e.dataTransfer.files[0])indexFile(e.dataTransfer.files[0])};
-      const stages=["Extract document","Create chunks","Generate embeddings","Index document","Search chunks","Generate answer"];function renderSteps(){const r=$("steps");r.replaceChildren();stages.forEach((n,i)=>{const x=document.createElement("div");x.className="step";x.dataset.state=i<step?"done":i===step?"active":"";x.innerHTML='<span class="step-title"></span><span class="step-state"></span>';x.querySelector(".step-title").textContent=`${i+1}. ${n}`;x.querySelector(".step-state").textContent=i<step?"Done":i===step?"Running":"Pending";r.append(x)})}function show(v){$("step-output").textContent=typeof v==="string"?v:JSON.stringify(v,null,2)}function resetSandbox(){step=-1;data={};renderSteps();show("No output yet.");$("next").disabled=!sandboxFile}
-      $("sandbox-file").onclick=()=>{const i=document.createElement("input");i.type="file";i.accept=".pdf,.docx";i.onchange=()=>{sandboxFile=i.files[0];$("sandbox-name").textContent=sandboxFile.name;resetSandbox();setStatus($("sandbox-status"),"Ready to run.","ok")};i.click()};
-      async function run() {
-        if (!sandboxFile) {
-          return setStatus($("sandbox-status"), "Choose a file first.", "error");
+      const MAX = 20 * 1024 * 1024,
+        accepted = [".pdf", ".docx"],
+        $ = (id) => document.getElementById(id),
+        ext = (n) => n.slice(n.lastIndexOf(".")).toLowerCase();
+      const stages = ["Extract", "Chunk", "Embed", "Index", "Search", "Answer"];
+      const defaultSettings = { model: "sentence-transformers/all-MiniLM-L6-v2", chunkSize: 1000, overlap: 200, batchSize: 32, limit: 5, llmProvider: "gemini", llmModel: "gemini-2.0-flash", llmApiKey: "" };
+      let settings = { ...defaultSettings };
+      let docs = [],
+        sandboxFile = null,
+        selected = null,
+        state = -1,
+        details = null,
+        results = [];
+      async function api(url, opt = {}) {
+        const r = await fetch(url, opt),
+          d = await r.json().catch(() => ({}));
+        if (!r.ok) throw Error(d.detail || `Request failed (${r.status})`);
+        return d;
+      }
+      function status(id, text, kind = "") {
+        $(id).textContent = text;
+        $(id).className = "status " + kind;
+      }
+      function tab(name) {
+        ["documents", "sandbox", "history", "settings"].forEach((n) => {
+          $(`${n}-tab`).setAttribute("aria-selected", n === name);
+          $(`${n}-panel`).hidden = n !== name;
+        });
+        if (name === "history") loadHistory();
+      }
+      document
+        .querySelectorAll("[role=tab]")
+        .forEach((b) => (b.onclick = () => tab(b.id.replace("-tab", ""))));
+      function loadSettings() {
+        try { settings = { ...defaultSettings, ...JSON.parse(localStorage.getItem("rag-settings") || "{}")} } catch { settings = { ...defaultSettings }; }
+        $("setting-model").value = settings.model;
+        $("setting-chunk-size").value = settings.chunkSize;
+        $("setting-overlap").value = settings.overlap;
+        $("setting-batch-size").value = settings.batchSize;
+        $("setting-limit").value = settings.limit;
+        $("setting-llm-provider").value = settings.llmProvider;
+        $("setting-llm-model").value = settings.llmModel;
+        $("setting-llm-key").value = settings.llmApiKey;
+      }
+      $("save-settings").onclick = () => {
+        const next = { model: $("setting-model").value.trim(), chunkSize: Number($("setting-chunk-size").value), overlap: Number($("setting-overlap").value), batchSize: Number($("setting-batch-size").value), limit: Number($("setting-limit").value), llmProvider: $("setting-llm-provider").value, llmModel: $("setting-llm-model").value.trim(), llmApiKey: $("setting-llm-key").value.trim() };
+        if (!next.model || next.chunkSize < 1 || next.overlap < 0 || next.overlap >= next.chunkSize || next.batchSize < 1 || next.limit < 1 || next.limit > 100) return status("settings-status", "Enter valid settings. Overlap must be smaller than chunk size.", "error");
+        settings = next; localStorage.setItem("rag-settings", JSON.stringify(settings)); status("settings-status", "Settings saved.", "ok");
+      };
+      $("reset-settings").onclick = () => { settings = { ...defaultSettings }; localStorage.removeItem("rag-settings"); loadSettings(); status("settings-status", "Defaults restored.", "ok"); };
+      $("toggle-llm-key").onclick = () => { const input = $("setting-llm-key"); input.type = input.type === "password" ? "text" : "password"; $("toggle-llm-key").textContent = input.type === "password" ? "Show key" : "Hide key"; };
+      function renderDocs() {
+        const root = $("documents");
+        root.replaceChildren();
+        if (!docs.length) {
+          root.innerHTML = '<p class="empty">No indexed documents yet.</p>';
+          return;
         }
-        if (step >= stages.length - 1) return;
-
-        step++;
-        renderSteps();
-        $("next").disabled = true;
-        const body = new FormData();
-        body.append("file", sandboxFile);
-
+        docs.forEach((d) => {
+          const row = document.createElement("article");
+          row.className = "doc";
+          row.innerHTML =
+            '<div class="doc-main"><div class="doc-name"></div><div class="doc-id"></div></div><span class="badge">Indexed</span><button class="danger">Remove</button>';
+          row.querySelector(".doc-name").textContent = d.filename;
+          row.querySelector(".doc-id").textContent = d.document_id;
+          row.querySelector("button").onclick = async () => {
+            if (!confirm(`Remove ${d.filename}?`)) return;
+            try {
+              await api(`/documents/${encodeURIComponent(d.document_id)}`, {
+                method: "DELETE",
+              });
+              await loadDocs();
+            } catch (e) {
+              status("list-status", e.message, "error");
+            }
+          };
+          root.append(row);
+        });
+      }
+      async function loadDocs() {
         try {
-          let result;
-          if (step === 0) {
-            result = await api("/documents/extract", { method: "POST", body });
-          } else if (step === 1) {
-            body.append("chunk_size", 1000);
-            body.append("overlap", 200);
-            result = await api("/documents/chunk", { method: "POST", body });
-          } else if (step === 2) {
-            result = await api("/documents/embed", { method: "POST", body });
-          } else if (step === 3) {
-            result = await api("/documents/index", { method: "POST", body });
-          } else if (step === 4) {
-            result = await api(
-              "/documents/search?query=" +
-                encodeURIComponent("important information") +
-                "&limit=3",
-            );
-          } else {
-            result = await api("/chat", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                question: "Summarize the selected document",
-                limit: 3,
-              }),
-            });
+          docs = await api("/documents");
+          renderDocs();
+        } catch (e) {
+          status("list-status", e.message, "error");
+        }
+      }
+      async function loadHistory() {
+        try {
+          const items = await api("/chat/history");
+          const root = $("history");
+          root.replaceChildren();
+          if (!items.length) {
+            root.innerHTML = '<p class="empty">No chat history yet.</p>';
+            return;
           }
-
-          data[step] = result;
-          show(result);
-          $("step-heading").textContent = stages[step] + " complete";
-          setStatus($("sandbox-status"), "Step complete.", "ok");
-          $("next").disabled = false;
-          renderSteps();
+          items.forEach((item) => {
+            const card = document.createElement("article");
+            card.className = "history-item";
+            const question = document.createElement("div");
+            question.className = "history-question";
+            question.textContent = item.question;
+            const answer = document.createElement("div");
+            answer.className = "history-answer";
+            answer.textContent = item.answer;
+            const time = document.createElement("small");
+            time.className = "muted";
+            time.textContent = new Date(item.created_at).toLocaleString();
+            card.append(question, answer, time);
+            root.append(card);
+          });
         } catch (e) {
-          step--;
-          renderSteps();
-          show(e.message);
-          setStatus($("sandbox-status"), e.message, "error");
-          $("next").disabled = false;
+          status("history-status", e.message, "error");
         }
       }
-
-      $("next").onclick=run;
-      $("previous").onclick=()=>{if(step>0){step--;renderSteps();show(data[step]||"Step reset.")}};
-      $("ask").onclick=async()=>{const q=$("question").value.trim();if(!q)return setStatus($("chat-status"),"Enter a question first.","error");setStatus($("chat-status"),"Searching…");$("answer").hidden=true;try{const d=await api("/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({question:q,limit:5})});$("answer").textContent=d.answer+(d.sources.length?"\n\nSources:\n"+d.sources.map((s,i)=>`[${i+1}] ${s.chunk.filename}, page ${s.chunk.page_number}`).join("\n"):"");$("answer").hidden=false;setStatus($("chat-status"),"","ok")}catch(e){setStatus($("chat-status"),e.message,"error")}};renderSteps();loadDocs();
-    </script>
-    <script>
-      const sandboxInput = document.createElement("input");
-      sandboxInput.type = "file";
-      sandboxInput.accept = ".pdf,.docx";
-      sandboxInput.hidden = true;
-      document.body.append(sandboxInput);
-      $("sandbox-file").onclick = () => sandboxInput.click();
-      sandboxInput.onchange = (e) => {
-        sandboxFile = e.target.files[0];
-        if (sandboxFile) {
-          $("sandbox-name").textContent = sandboxFile.name;
-          resetSandbox();
-          setStatus($("sandbox-status"), "Ready to run.", "ok");
-        }
-      };
-      async function refreshDocuments() {
+      async function indexFile(file) {
+        if (!accepted.includes(ext(file.name)))
+          return status(
+            "upload-status",
+            "Only PDF and DOCX files are supported.",
+            "error",
+          );
+        if (file.size > MAX)
+          return status(
+            "upload-status",
+            "File exceeds the 20 MB limit.",
+            "error",
+          );
+        status("upload-status", `Indexing ${file.name}…`);
+        const body = new FormData();
+        body.append("file", file);
         try {
-          renderDocs(await api("/documents"));
-          setStatus($("list-status"), "");
+          const d = await api("/documents/index", { method: "POST", body });
+          status(
+            "upload-status",
+            `${d.filename} indexed with ${d.chunk_count} reusable chunks.`,
+            "ok",
+          );
+          loadDocs();
         } catch (e) {
-          $("documents").innerHTML =
-            '<p class="empty">Could not load indexed documents.</p>';
-          setStatus($("list-status"), e.message, "error");
+          status("upload-status", e.message, "error");
         }
       }
-      refreshDocuments();
-    </script>
-    <script>
-      const documentPicker = $("file");
-      $("drop").onclick = () =>
-        documentPicker.showPicker
-          ? documentPicker.showPicker()
-          : documentPicker.click();
+      $("drop").onclick = () => $("file").click();
       $("drop").onkeydown = (e) => {
-        if (e.key === "Enter" || e.key === " ") {
+        if (e.key === "Enter" || e.key === " ") $("file").click();
+      };
+      $("file").onchange = (e) =>
+        e.target.files[0] && indexFile(e.target.files[0]);
+      ["dragenter", "dragover"].forEach((t) =>
+        $("drop").addEventListener(t, (e) => {
           e.preventDefault();
-          documentPicker.showPicker
-            ? documentPicker.showPicker()
-            : documentPicker.click();
+          $("drop").classList.add("over");
+        }),
+      );
+      $("drop").ondragleave = () => $("drop").classList.remove("over");
+      $("drop").ondrop = (e) => {
+        e.preventDefault();
+        $("drop").classList.remove("over");
+        if (e.dataTransfer.files[0]) indexFile(e.dataTransfer.files[0]);
+      };
+      function renderPipeline() {
+        const root = $("pipeline");
+        root.replaceChildren();
+        const activeState = state === 3 ? 4 : state === 4 ? 5 : state;
+        stages.forEach((name, i) => {
+          const x = document.createElement("div");
+          x.className =
+            "stage " + (i < activeState ? "done " : i === activeState ? "active " : "");
+          x.innerHTML = `<b>${i + 1}. ${name}</b><small>${i < activeState ? "Complete" : i === activeState ? "Running" : "Pending"}</small>`;
+          root.append(x);
+        });
+      }
+      function resetSandbox() {
+        const oldId = details && details.document_id;
+        if (oldId) fetch(`/documents/sandbox/${encodeURIComponent(oldId)}`, { method: "DELETE" }).catch(() => {});
+        state = -1;
+        details = null;
+        results = [];
+        selected = null;
+        $("run-next").disabled = !sandboxFile;
+        $("run-next").textContent = "Run next stage";
+        $("sandbox-question").disabled = true;
+        $("search").disabled = true;
+        $("generate").disabled = true;
+        $("stage-title").textContent = selected
+          ? "Ready to run"
+          : "Choose a sandbox file";
+        $("stage-summary").textContent = "Each stage processes the output of the previous stage.";
+        $("metrics").innerHTML = "";
+        $("technical").textContent = "No output yet.";
+        $("results").innerHTML = "";
+        $("sandbox-answer").hidden = true;
+        renderPipeline();
+      }
+      $("sandbox-file").onclick = () => $("sandbox-input").click();
+      $("sandbox-input").onchange = (e) => {
+        sandboxFile = e.target.files[0] || null;
+        $("sandbox-name").textContent = sandboxFile ? sandboxFile.name : "No file selected";
+        resetSandbox();
+        if (sandboxFile) status("sandbox-status", "Ready. Run Extract to begin.", "ok");
+      };
+      $("reset").onclick = resetSandbox;
+      function showStage(title, summary, metrics, value) {
+        $("stage-title").textContent = title;
+        $("stage-summary").textContent = summary;
+        $("metrics").innerHTML = metrics
+          .map((x) => `<span class="metric">${x}</span>`)
+          .join("");
+        $("technical").textContent = JSON.stringify(value, null, 2);
+      }
+      $("run-next").onclick = async () => {
+        if (!sandboxFile || state >= 4) return;
+        const next = state + 1;
+        $("run-next").disabled = true;
+        if (next === 4 && !$('sandbox-question').value.trim()) {
+          $("run-next").disabled = false;
+          return status("sandbox-status", "Enter a question to search.", "error");
+        }
+        status("sandbox-status", `Running ${stages[next]} stage…`);
+        try {
+          let output;
+          const body = new FormData();
+          body.append("file", sandboxFile);
+          if (next === 0) output = await api("/documents/extract", { method: "POST", body });
+          if (next === 1) output = await api(`/documents/sandbox/chunk?chunk_size=${settings.chunkSize}&overlap=${settings.overlap}`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(details),
+          });
+          if (next === 2) output = await api(`/documents/sandbox/embed?model=${encodeURIComponent(settings.model)}&batch_size=${settings.batchSize}`, {
+            method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(details),
+          });
+          if (next === 3) output = await api("/documents/sandbox/index", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(details),
+          });
+          if (next === 4) output = await api(
+            `/documents/search?query=${encodeURIComponent($("sandbox-question").value.trim())}&limit=${settings.limit}&document_id=${encodeURIComponent(details.document_id)}&sandbox=true&model=${encodeURIComponent(settings.model)}`,
+          );
+          if (next === 4) {
+            results = output.results;
+            renderResults();
+            $("generate").disabled = !results.length;
+            output = { ...output, document_id: details.document_id };
+          }
+          details = output;
+          state = next;
+          if (state === 0) showStage("Extraction complete", `${details.page_count} pages extracted.`, [`Pages: ${details.page_count}`], details.pages);
+          if (state === 1) showStage("Chunks complete", `${details.chunk_count} chunks created from extracted text.`, [`Chunks: ${details.chunk_count}`, `Size: ${details.chunk_size} chars`], details.chunks.slice(0, 3));
+          if (state === 2) {
+            const preview = details.chunks.slice(0, 3).map((chunk) => ({
+              chunk_index: chunk.chunk_index,
+              dimensions: chunk.embedding.length,
+              vector_preview: chunk.embedding.slice(0, 8),
+            }));
+            showStage("Embeddings complete", `${details.chunk_count} vectors created from the chunks.`, [`${details.dimension}-dimensional`, details.model, `Vectors: ${details.chunks.length}`], { model: details.model, dimension: details.dimension, vectors: details.chunks.length, preview });
+          }
+          if (state === 3) {
+            showStage("Index complete", "Temporary sandbox index is ready for your question.", ["Temporary index", `${details.chunk_count} chunks`], { document_id: details.document_id });
+            $("sandbox-question").disabled = false; $("search").disabled = false; $("run-next").disabled = false;
+            $("run-next").textContent = "Run search";
+          } else if (state === 4) {
+            showStage("Search complete", `${results.length} evidence chunks found.`, [`Evidence: ${results.length}`], results);
+            $("run-next").disabled = true;
+          } else $("run-next").disabled = false;
+          status("sandbox-status", state === 3 ? "Index complete. Ask a question to search this file." : `${stages[state]} complete.`, "ok");
+          renderPipeline();
+        } catch (e) {
+          status("sandbox-status", e.message, "error");
+          $("run-next").disabled = false;
         }
       };
+      function renderResults() {
+        const root = $("results");
+        root.innerHTML = results.length
+          ? results
+              .map(
+                (r, i) =>
+                  `<article class="result"><span class="score">${r.score.toFixed(3)}</span><strong>${i + 1}. ${r.chunk.filename} · page ${r.chunk.page_number}</strong><p>${r.chunk.text}</p></article>`,
+              )
+              .join("")
+          : '<p class="muted">No evidence yet.</p>';
+      }
+      $("search").onclick = async () => {
+        const q = $("sandbox-question").value.trim();
+        if (!q)
+          return status(
+            "sandbox-status",
+            "Enter a question to search.",
+            "error",
+          );
+        status("sandbox-status", "Searching evidence…");
+        try {
+          const d = await api(
+            `/documents/search?query=${encodeURIComponent(q)}&limit=${settings.limit}&document_id=${encodeURIComponent(details.document_id)}&sandbox=true&model=${encodeURIComponent(settings.model)}`,
+          );
+          results = d.results;
+          state = 4;
+          renderResults();
+          renderPipeline();
+          $("generate").disabled = !results.length;
+          status(
+            "sandbox-status",
+            `${results.length} evidence chunks found.`,
+            "ok",
+          );
+        } catch (e) {
+          status("sandbox-status", e.message, "error");
+        }
+      };
+      $("generate").onclick = async () => {
+        const q = $("sandbox-question").value.trim();
+        if (!q)
+          return status("sandbox-status", "Enter a question first.", "error");
+        status("sandbox-status", "Generating grounded answer…");
+        try {
+          const d = await api("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              question: q,
+              limit: 5,
+              document_id: details.document_id,
+              sandbox: true,
+              llm_provider: settings.llmProvider,
+              llm_model: settings.llmModel,
+              llm_api_key: settings.llmApiKey,
+            }),
+          });
+          $("sandbox-answer").textContent =
+            d.answer +
+            "\n\nSources:\n" +
+            d.sources
+              .map(
+                (s, i) =>
+                  `[${i + 1}] ${s.chunk.filename}, page ${s.chunk.page_number}`,
+              )
+              .join("\n");
+          $("sandbox-answer").hidden = false;
+          status(
+            "sandbox-status",
+            "Answer generated from the displayed evidence.",
+            "ok",
+          );
+        } catch (e) {
+          status("sandbox-status", e.message, "error");
+        }
+      };
+      $("clear-sandbox").onclick = () => { resetSandbox(); status("cleanup-status", "Sandbox cleared.", "ok"); };
+      $("delete-documents").onclick = async () => {
+        if (!confirm("Delete every indexed document? This cannot be undone.")) return;
+        try { await api("/documents", { method: "DELETE" }); await loadDocs(); status("cleanup-status", "All indexed documents deleted.", "ok"); }
+        catch (e) { status("cleanup-status", e.message, "error"); }
+      };
+      $("clear-history").onclick = async () => {
+        if (!confirm("Clear your chat history? This cannot be undone.")) return;
+        try { await api("/chat/history", { method: "DELETE" }); status("cleanup-status", "Chat history cleared.", "ok"); }
+        catch (e) { status("cleanup-status", e.message, "error"); }
+      };
+      $("history-clear").onclick = async () => {
+        if (!confirm("Clear your chat history? This cannot be undone.")) return;
+        try {
+          await api("/chat/history", { method: "DELETE" });
+          await loadHistory();
+          status("history-status", "Chat history cleared.", "ok");
+        } catch (e) { status("history-status", e.message, "error"); }
+      };
+      $("ask").onclick = async () => {
+        const q = $("question").value.trim();
+        if (!q)
+          return status("chat-status", "Enter a question first.", "error");
+        status("chat-status", "Searching and generating…");
+        try {
+          const d = await api("/chat", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ question: q, limit: 5, llm_provider: settings.llmProvider, llm_model: settings.llmModel, llm_api_key: settings.llmApiKey }),
+          });
+          $("answer").textContent =
+            d.answer +
+            "\n\nSources:\n" +
+            d.sources
+              .map(
+                (s, i) =>
+                  `[${i + 1}] ${s.chunk.filename}, page ${s.chunk.page_number}`,
+              )
+              .join("\n");
+          $("answer").hidden = false;
+          status("chat-status", "Answer generated.", "ok");
+        } catch (e) {
+          status("chat-status", e.message, "error");
+        }
+      };
+      renderPipeline();
+      loadSettings();
+      loadDocs();
+      loadHistory();
     </script>
   </body>
 </html>
