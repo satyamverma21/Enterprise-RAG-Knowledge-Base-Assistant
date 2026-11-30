@@ -23,28 +23,28 @@
    Design tokens
    ========================================================================== */
       :root {
-        --bg: #f6f5f1;
+        --bg: #fafaf9;
         --surface: #ffffff;
-        --surface-2: #faf9f6;
-        --ink: #14171f;
-        --muted: #596175;
-        --line: #e3e0d7;
-        --line-strong: #cdc9bc;
-        --accent: #2c4fe0;
+        --surface-2: #f5f5f3;
+        --ink: #0f172a;
+        --muted: #5b6475;
+        --line: #e7e6e2;
+        --line-strong: #d3d1ca;
+        --accent: #0f6b66;
         --accent-ink: #ffffff;
-        --accent-soft: #eaeefd;
+        --accent-soft: #e5f2f0;
         --green: #0b7a4b;
         --green-soft: #e3f4ec;
         --red: #b42318;
         --red-soft: #fdecea;
         --amber: #9a6200;
         --amber-soft: #fdf1d8;
-        --shadow-1: 0 1px 2px rgba(20, 23, 31, 0.05);
-        --shadow-2: 0 14px 34px -16px rgba(20, 23, 31, 0.28);
+        --shadow-1: none;
+        --shadow-2: 0 10px 30px -14px rgba(15, 23, 42, 0.22);
         --r-sm: 8px;
-        --r-md: 12px;
-        --r-lg: 18px;
-        --rail: 248px;
+        --r-md: 10px;
+        --r-lg: 14px;
+        --rail: 244px;
         --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
         --serif:
           "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
@@ -1424,6 +1424,40 @@
           transform: none;
         }
       }
+      /* ---- Layout + light-mode refresh ---- */
+      .rail { background: var(--surface); }
+      .brand-mark { background: var(--accent); color: #fff; }
+      :root[data-theme="dark"] .brand-mark { background: var(--accent); color: var(--accent-ink); }
+      .brand b { font-family: var(--sans); font-weight: 700; font-size: 16px; }
+      .tab[aria-selected="true"]::before { display: none; }
+      .tab[aria-selected="true"] { background: var(--accent-soft); }
+      main { padding-top: 40px; }
+      .display { font: 700 clamp(28px, 3.2vw, 36px)/1.1 var(--sans); letter-spacing: -0.03em; }
+      .stat b { font-family: var(--sans); font-weight: 700; }
+      .card { border-radius: var(--r-lg); padding: 22px; }
+      .btn.primary { box-shadow: none; }
+      .drop { background: var(--surface); border-color: var(--line-strong); }
+      .doc { padding: 12px; }
+      .doc:hover { box-shadow: none; transform: none; border-color: var(--accent); }
+      .eyebrow { letter-spacing: 0.12em; }
+
+      /* Documents: ask first, upload + library below */
+      #documents-panel .cols { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; }
+      #documents-panel .cols > .stack { display: contents; }
+      #documents-panel .cols > .sticky { order: -1; grid-column: 1 / -1; position: static; padding: 28px; background: var(--accent-soft); border-color: color-mix(in srgb, var(--accent) 22%, var(--line)); }
+      #documents-panel .cols > .sticky h2 { font-size: 20px; }
+      #ask-form { grid-template-columns: minmax(0, 1fr) auto; align-items: end; gap: 12px; }
+      #ask-form .button-row { margin: 0; }
+      #ask-form input { min-height: 48px; font-size: 16px; }
+      #ask-form .btn { min-height: 48px; padding: 0 24px; }
+      #documents-panel .cols > .card:not(.sticky) { align-self: start; }
+      #documents-panel .cols > .card:not(.sticky) + .card:not(.sticky),
+      #documents-panel .cols > .stack { min-width: 0; }
+      @media (max-width: 860px) {
+        #documents-panel .cols { grid-template-columns: 1fr; }
+        #ask-form { grid-template-columns: 1fr; }
+      }
+      :root[data-theme="dark"] #documents-panel .cols > .sticky { background: var(--accent-soft); }
     </style>
   </head>
   <body>
