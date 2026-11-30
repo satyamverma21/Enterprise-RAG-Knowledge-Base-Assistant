@@ -520,6 +520,11 @@
         cursor: pointer;
         box-shadow: none;
       }
+      input[type="checkbox"] {
+        width: auto;
+        min-height: 0;
+        accent-color: var(--accent);
+      }
       .range-row {
         display: flex;
         justify-content: space-between;
@@ -599,6 +604,7 @@
       /* segmented control */
       .seg-ctl {
         display: inline-flex;
+        flex-wrap: wrap;
         padding: 4px;
         gap: 4px;
         background: var(--surface-2);
@@ -1244,204 +1250,7 @@
         box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 35%, transparent);
       }
 
-      /* ==========================================================================
-   Sandbox: chunking lab
-   ========================================================================== */
-      .lab-grid {
-        display: grid;
-        grid-template-columns: minmax(290px, 350px) minmax(0, 1fr);
-        gap: 22px;
-        align-items: start;
-      }
-      .lab-side {
-        position: sticky;
-        top: 24px;
-      }
-      .stat-row {
-        display: grid;
-        grid-template-columns: repeat(4, minmax(0, 1fr));
-        gap: 10px;
-        margin-bottom: 16px;
-      }
-      .stat-row div {
-        background: var(--surface-2);
-        border: 1px solid var(--line);
-        border-radius: 10px;
-        padding: 10px 12px;
-      }
-      .stat-row b {
-        display: block;
-        font: 500 20px/1.15 var(--serif);
-        font-variant-numeric: tabular-nums;
-      }
-      .stat-row span {
-        font-size: 12px;
-        color: var(--muted);
-      }
-      .playbar {
-        display: flex;
-        flex-wrap: wrap;
-        gap: 8px;
-        align-items: center;
-        margin-bottom: 14px;
-      }
-      .playbar .speed {
-        display: flex;
-        align-items: center;
-        gap: 8px;
-        margin-left: auto;
-        font-size: 13px;
-        color: var(--muted);
-      }
-      .playbar .speed input {
-        width: 110px;
-      }
-      .strip {
-        position: relative;
-        border: 1px solid var(--line);
-        background: var(--surface-2);
-        border-radius: var(--r-md);
-        padding: 12px;
-        overflow: hidden;
-      }
-      .lanes {
-        position: relative;
-        height: calc(var(--lanes, 1) * 18px);
-        min-height: 18px;
-      }
-      .seg {
-        position: absolute;
-        height: 14px;
-        padding: 0;
-        border: 0;
-        border-radius: 4px;
-        background: hsl(var(--hue) 62% 52% / 0.85);
-        cursor: pointer;
-        transition:
-          opacity 0.35s,
-          transform 0.2s,
-          box-shadow 0.2s;
-      }
-      .seg:hover {
-        transform: scaleY(1.35);
-        z-index: 3;
-      }
-      .seg.pending {
-        opacity: 0.1;
-      }
-      .seg.sel {
-        outline: 2px solid var(--ink);
-        outline-offset: 1px;
-        z-index: 4;
-      }
-      .seg.hit {
-        box-shadow: 0 0 0 2px var(--amber);
-        z-index: 2;
-      }
-      .marker {
-        position: absolute;
-        top: -2px;
-        bottom: -2px;
-        border: 2px solid var(--amber);
-        border-radius: 4px;
-        pointer-events: none;
-        z-index: 5;
-        background: color-mix(in srgb, var(--amber) 22%, transparent);
-      }
-      .ruler {
-        display: flex;
-        justify-content: space-between;
-        color: var(--muted);
-        font: 11px var(--mono);
-        margin-top: 8px;
-      }
-      .readout {
-        min-height: 22px;
-        margin: 10px 0 0;
-        font-size: 13px;
-        color: var(--muted);
-      }
-      .inspector {
-        margin-top: 12px;
-        border: 1px solid var(--line);
-        border-radius: var(--r-md);
-        padding: 14px 16px;
-        background: var(--surface);
-      }
-      .inspector header {
-        display: flex;
-        justify-content: space-between;
-        gap: 10px;
-        flex-wrap: wrap;
-        font-size: 13px;
-        margin-bottom: 8px;
-      }
-      .inspector .body {
-        font: 13px/1.65 var(--mono);
-        white-space: pre-wrap;
-        word-break: break-word;
-        max-height: 240px;
-        overflow: auto;
-      }
-      .ov-prev,
-      .ov-next {
-        background: var(--amber-soft);
-        border-radius: 3px;
-        box-shadow: 0 0 0 1px color-mix(in srgb, var(--amber) 40%, transparent);
-      }
-      .key {
-        display: flex;
-        gap: 14px;
-        flex-wrap: wrap;
-        font-size: 12px;
-        color: var(--muted);
-        margin-top: 10px;
-      }
-      .key i {
-        display: inline-block;
-        width: 12px;
-        height: 12px;
-        border-radius: 3px;
-        vertical-align: -2px;
-        margin-right: 5px;
-      }
-      .verdict {
-        display: flex;
-        gap: 12px;
-        align-items: flex-start;
-        padding: 12px 14px;
-        border-radius: var(--r-md);
-        margin-top: 14px;
-        font-size: 14px;
-        border: 1px solid var(--line);
-        background: var(--surface-2);
-        transition:
-          background 0.25s,
-          border-color 0.25s;
-      }
-      .verdict.good {
-        background: var(--green-soft);
-        border-color: color-mix(in srgb, var(--green) 40%, transparent);
-        color: var(--green);
-      }
-      .verdict.bad {
-        background: var(--red-soft);
-        border-color: color-mix(in srgb, var(--red) 40%, transparent);
-        color: var(--red);
-      }
-      .verdict b {
-        display: block;
-      }
-      .verdict span {
-        color: var(--ink);
-      }
-      .two {
-        display: grid;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 16px;
-      }
-
-      /* dialog + toasts */
+            /* dialog + toasts */
       dialog {
         border: 1px solid var(--line);
         border-radius: var(--r-lg);
@@ -1572,7 +1381,8 @@
           display: none !important;
         }
         .form-grid,
-        .two {
+        .two,
+        .three {
           grid-template-columns: 1fr;
         }
         .stat-row {
@@ -1584,6 +1394,9 @@
         .playbar .speed {
           margin-left: 0;
           width: 100%;
+        }
+        .seg-ctl button {
+          padding: 8px 11px;
         }
       }
       @media (max-width: 480px) {
@@ -1797,21 +1610,12 @@
               <h1 class="display">Pipeline sandbox</h1>
               <p class="lede">
                 Run every retrieval stage on a fresh file without touching
-                Documents, or experiment with chunking and ranking instantly in
-                the lab.
+                Documents.
               </p>
-            </div>
-            <div class="seg-ctl" role="group" aria-label="Sandbox mode">
-              <button type="button" id="seg-live" aria-pressed="true">
-                Live pipeline
-              </button>
-              <button type="button" id="seg-lab" aria-pressed="false">
-                Chunking lab
-              </button>
             </div>
           </header>
 
-          <!-- Live pipeline -->
+          <!-- Live pipeline (protected: unchanged) -->
           <div id="view-live" class="panel">
             <section class="card">
               <div class="card-head">
@@ -1939,259 +1743,6 @@
             </section>
           </div>
 
-          <!-- Chunking lab -->
-          <div id="view-lab" hidden>
-            <div class="lab-grid">
-              <div class="stack lab-side">
-                <section class="card">
-                  <h2>Source text</h2>
-                  <p class="muted">
-                    Edit it, load a sample, or bring in text from your sandbox
-                    file.
-                  </p>
-                  <div class="field-stack" style="margin-top: 14px">
-                    <label for="lab-sample"
-                      >Sample<select id="lab-sample"></select
-                    ></label>
-                    <label for="lab-text"
-                      >Text<textarea
-                        id="lab-text"
-                        rows="8"
-                        spellcheck="false"
-                      ></textarea>
-                    </label>
-                  </div>
-                  <div class="button-row">
-                    <button
-                      type="button"
-                      id="lab-use-extract"
-                      class="btn sm"
-                      disabled
-                      title="Run the Extract stage in the live pipeline first"
-                    >
-                      Use extracted file text
-                    </button>
-                    <button type="button" id="lab-load" class="btn sm">
-                      Load .txt / .md
-                    </button>
-                    <input
-                      id="lab-file"
-                      type="file"
-                      accept=".txt,.md,text/plain"
-                      hidden
-                    />
-                  </div>
-                  <p class="hint" id="lab-note"></p>
-                </section>
-                <section class="card">
-                  <h2>Chunker</h2>
-                  <div class="field-stack" style="margin-top: 14px">
-                    <div>
-                      <div class="range-row">
-                        <label for="lab-size">Chunk size (characters)</label
-                        ><output id="lab-size-out" for="lab-size"></output>
-                      </div>
-                      <input
-                        id="lab-size"
-                        type="range"
-                        min="200"
-                        max="2000"
-                        step="10"
-                      />
-                    </div>
-                    <div>
-                      <div class="range-row">
-                        <label for="lab-overlap">Chunk overlap</label
-                        ><output
-                          id="lab-overlap-out"
-                          for="lab-overlap"
-                        ></output>
-                      </div>
-                      <input
-                        id="lab-overlap"
-                        type="range"
-                        min="0"
-                        max="180"
-                        step="10"
-                      />
-                    </div>
-                    <label for="lab-mode"
-                      >Split strategy<select id="lab-mode">
-                        <option value="chars">Fixed characters</option>
-                        <option value="sentence">Sentence-aware</option>
-                      </select></label
-                    >
-                  </div>
-                  <div class="button-row">
-                    <button type="button" id="lab-apply" class="btn primary">
-                      Use in live pipeline
-                    </button>
-                  </div>
-                  <p class="hint">
-                    Applies chunk size and overlap to the settings used by the
-                    live pipeline. The lab models the chunker locally; the
-                    server's chunker may differ in detail.
-                  </p>
-                </section>
-              </div>
-
-              <div class="stack">
-                <section class="card">
-                  <div class="card-head">
-                    <div>
-                      <h2>Chunk map</h2>
-                      <p class="muted">
-                        Each bar is a chunk positioned over the source text.
-                        Stacked bars overlap.
-                      </p>
-                    </div>
-                  </div>
-                  <div class="stat-row" aria-live="polite">
-                    <div><b id="ls-count">0</b><span>Chunks</span></div>
-                    <div><b id="ls-avg">0</b><span>Avg. characters</span></div>
-                    <div>
-                      <b id="ls-redundancy">0%</b><span>Duplicated text</span>
-                    </div>
-                    <div>
-                      <b id="ls-length">0</b><span>Source characters</span>
-                    </div>
-                  </div>
-                  <div class="playbar">
-                    <button type="button" id="lab-back" class="btn sm">
-                      ◀ Back
-                    </button>
-                    <button type="button" id="lab-play" class="btn sm primary">
-                      ▶ Play
-                    </button>
-                    <button type="button" id="lab-step" class="btn sm">
-                      Step ▶
-                    </button>
-                    <button type="button" id="lab-reset" class="btn sm">
-                      Reset
-                    </button>
-                    <label class="speed" for="lab-speed"
-                      >Speed<input
-                        id="lab-speed"
-                        type="range"
-                        min="1"
-                        max="10"
-                        value="6"
-                    /></label>
-                  </div>
-                  <div class="strip">
-                    <div
-                      class="lanes"
-                      id="strip"
-                      role="group"
-                      aria-label="Chunks over the source text. Use arrow keys to move between chunks."
-                    ></div>
-                    <div class="ruler">
-                      <span>0</span><span id="ruler-end"></span>
-                    </div>
-                  </div>
-                  <p class="readout" id="strip-readout">
-                    Hover or focus a chunk to inspect it.
-                    <span id="lab-counter"></span>
-                  </p>
-                  <div class="inspector" id="inspector"></div>
-                  <div class="key">
-                    <span
-                      ><i
-                        style="
-                          background: var(--amber-soft);
-                          box-shadow: 0 0 0 1px var(--amber);
-                        "
-                      ></i
-                      >Text shared with a neighbouring chunk</span
-                    ><span
-                      ><i style="background: var(--accent)"></i>Chunk (colour is
-                      index only)</span
-                    >
-                  </div>
-                </section>
-
-                <section class="card">
-                  <h2>Boundary check</h2>
-                  <p class="muted">
-                    Does your key fact survive chunking intact? Chunks that cut
-                    a sentence in half lose retrievable meaning.
-                  </p>
-                  <div class="two" style="margin-top: 14px">
-                    <label for="lab-phrase"
-                      >Key phrase to keep whole<input
-                        id="lab-phrase"
-                        autocomplete="off"
-                    /></label>
-                    <div style="display: flex; align-items: end">
-                      <button type="button" id="lab-suggest" class="btn">
-                        Find smallest working overlap
-                      </button>
-                    </div>
-                  </div>
-                  <div class="verdict" id="lab-verdict" role="status"></div>
-                </section>
-
-                <section class="card">
-                  <h2>Retrieval test</h2>
-                  <p class="muted">
-                    Rank chunks with BM25 keyword scoring, computed in your
-                    browser. Compare it with the live pipeline's embedding
-                    search to see where meaning beats keywords.
-                  </p>
-                  <div class="field-stack" style="margin-top: 14px">
-                    <label for="lab-query"
-                      >Question<input id="lab-query" autocomplete="off"
-                    /></label>
-                    <div class="two">
-                      <div>
-                        <div class="range-row">
-                          <label for="lab-k1">Term saturation (k1)</label
-                          ><output id="lab-k1-out" for="lab-k1"></output>
-                        </div>
-                        <input
-                          id="lab-k1"
-                          type="range"
-                          min="0.2"
-                          max="3"
-                          step="0.1"
-                          value="1.5"
-                        />
-                      </div>
-                      <div>
-                        <div class="range-row">
-                          <label for="lab-b">Length normalisation (b)</label
-                          ><output id="lab-b-out" for="lab-b"></output>
-                        </div>
-                        <input
-                          id="lab-b"
-                          type="range"
-                          min="0"
-                          max="1"
-                          step="0.05"
-                          value="0.75"
-                        />
-                      </div>
-                    </div>
-                    <div>
-                      <div class="range-row">
-                        <label for="lab-topk">Results to show</label
-                        ><output id="lab-topk-out" for="lab-topk"></output>
-                      </div>
-                      <input
-                        id="lab-topk"
-                        type="range"
-                        min="1"
-                        max="10"
-                        step="1"
-                        value="3"
-                      />
-                    </div>
-                  </div>
-                  <div id="lab-results" aria-live="polite"></div>
-                </section>
-              </div>
-            </div>
-          </div>
         </section>
 
         <!-- ======================= History ======================= -->
@@ -2589,12 +2140,10 @@
               p.classList.add("enter");
             } else if (!on) p.hidden = true;
           });
-          if (name !== "sandbox") labPause();
           if (push && location.hash !== "#" + name)
             history.replaceState(null, "", "#" + name);
           document.title = `${TITLES[name]} · Knowledge Base`;
           if (name === "history") loadHistory();
-          if (name === "sandbox") labRefreshStrip();
           if (focus) $(name + "-tab").focus();
           window.scrollTo({ top: 0, behavior: "auto" });
         }
@@ -2822,29 +2371,29 @@
         }
         async function loadDocs() {
           try {
-            docs = await api("/documents");
+            const result = await Promise.race([
+              api("/documents"),
+              sleep(10000).then(() => {
+                throw Error("Loading documents timed out. Try again.");
+              }),
+            ]);
+            docs = Array.isArray(result) ? result : [];
             status("list-status", "");
             renderDocs();
           } catch (e) {
-            if (!docs.length) {
-              const retry = el("button", {
-                class: "btn sm",
-                type: "button",
-                text: "Try again",
-                onclick: () => {
-                  $("documents").replaceChildren(el("div", { class: "skel" }));
-                  loadDocs();
-                },
-              });
-              $("documents").replaceChildren(
-                emptyState(
-                  "alert",
-                  "Couldn't load documents",
-                  e.message,
-                  retry,
-                ),
-              );
-            }
+            docs = [];
+            const retry = el("button", {
+              class: "btn sm",
+              type: "button",
+              text: "Try again",
+              onclick: () => {
+                $("documents").replaceChildren(el("div", { class: "skel" }));
+                loadDocs();
+              },
+            });
+            $("documents").replaceChildren(
+              emptyState("alert", "Couldn't load documents", e.message, retry),
+            );
             status("list-status", e.message, "error");
           }
         }
@@ -3079,22 +2628,7 @@
         };
 
         /* ========================================================================
-     Sandbox: mode switch
-     ======================================================================== */
-        function sandboxMode(mode) {
-          const lab = mode === "lab";
-          $("view-live").hidden = lab;
-          $("view-lab").hidden = !lab;
-          $("seg-live").setAttribute("aria-pressed", String(!lab));
-          $("seg-lab").setAttribute("aria-pressed", String(lab));
-          if (lab) labRefreshStrip();
-          else labPause();
-        }
-        $("seg-live").onclick = () => sandboxMode("live");
-        $("seg-lab").onclick = () => sandboxMode("lab");
-
-        /* ========================================================================
-     Sandbox: live pipeline
+     Sandbox: live pipeline  (protected - unchanged)
      ======================================================================== */
         const STAGES = [
           "Extract",
@@ -3204,7 +2738,6 @@
           $("sandbox-question").disabled = st < 3;
           $("search").disabled = !ready;
           $("generate").disabled = !ready || !pipe.results.length;
-          $("lab-use-extract").disabled = !pipe.outputs[0];
           updateStepper();
         }
 
@@ -3744,700 +3277,14 @@
         });
 
         /* ========================================================================
-     Sandbox: chunking lab (pure client-side)
-     ======================================================================== */
-        /* LAB-CORE-START */
-        function chunkText(text, size, overlap, mode) {
-          const n = text.length,
-            out = [];
-          if (!n) return out;
-          size = Math.max(1, size | 0);
-          overlap = Math.min(Math.max(0, overlap | 0), size - 1);
-          let start = 0;
-          while (start < n) {
-            let end = Math.min(start + size, n);
-            if (mode === "sentence" && end < n) {
-              const win = text.slice(start, end),
-                re = /[.!?]["')\]]?(?=\s)|\n\n/g;
-              let m,
-                last = -1;
-              while ((m = re.exec(win))) last = m.index + m[0].length;
-              if (last > size * 0.5) end = start + last;
-            }
-            out.push({
-              i: out.length,
-              start,
-              end,
-              text: text.slice(start, end),
-            });
-            if (end >= n) break;
-            let next = end - overlap;
-            if (next <= start) next = end;
-            if (mode === "sentence")
-              while (next < end && !/\s/.test(text[next - 1])) next++;
-            start = next;
-          }
-          return out;
-        }
-        const STOP = new Set(
-          "a an the and or of to in on for with is are was were be been it its this that as at by from how what when which who why do does did can will not no".split(
-            " ",
-          ),
-        );
-        const tok = (s) =>
-          (s.toLowerCase().match(/[\p{L}\p{N}]+/gu) || []).map((t) =>
-            t.length > 3 && t.endsWith("s") && !t.endsWith("ss")
-              ? t.slice(0, -1)
-              : t,
-          );
-        function bm25(chunks, query, k1, b) {
-          const terms = [...new Set(tok(query).filter((t) => !STOP.has(t)))];
-          const docsT = chunks.map((c) => tok(c.text)),
-            N = docsT.length;
-          const avg = docsT.reduce((s, d) => s + d.length, 0) / (N || 1) || 1;
-          const df = new Map(terms.map((t) => [t, 0]));
-          docsT.forEach((d) => {
-            const s = new Set(d);
-            terms.forEach((t) => {
-              if (s.has(t)) df.set(t, df.get(t) + 1);
-            });
-          });
-          const scores = docsT.map((d) => {
-            if (!d.length) return 0;
-            const tf = new Map();
-            d.forEach((t) => {
-              if (df.has(t)) tf.set(t, (tf.get(t) || 0) + 1);
-            });
-            let s = 0;
-            terms.forEach((t) => {
-              const f = tf.get(t) || 0;
-              if (!f) return;
-              const idf = Math.log(
-                1 + (N - df.get(t) + 0.5) / (df.get(t) + 0.5),
-              );
-              s +=
-                (idf * f * (k1 + 1)) /
-                (f + k1 * (1 - b + (b * d.length) / avg));
-            });
-            return s;
-          });
-          return { terms, scores };
-        }
-        /* LAB-CORE-END */
-
-        const LAB_MAX = 40000;
-        const SAMPLES = [
-          {
-            name: "Data retention policy",
-            phrase: "seven years from the end of the fiscal year",
-            query: "How long are financial records kept?",
-            text: "Data Retention Policy\n\nPurpose. This policy defines how long the company keeps records and when they must be destroyed. It applies to every employee, contractor and system that creates or stores company information.\n\nFinancial records. Invoices, ledgers, tax filings and audit working papers are retained for seven years from the end of the fiscal year in which they were created. After that period the records are securely deleted unless a legal hold applies.\n\nEmployee records. Personnel files are kept for the duration of employment plus three years. Recruitment records for unsuccessful candidates are deleted after twelve months.\n\nCustomer data. Support tickets and account metadata are retained for as long as the account is active and for ninety days after closure. Customers may request earlier deletion, and the request must be completed within thirty days.\n\nBackups. Encrypted backups rotate on a thirty day cycle. Deleted data may remain in a backup until that cycle completes, but it must not be restored into production without approval from the security team.\n\nLegal holds. When litigation or an investigation is reasonably expected, the legal team issues a hold notice. Records covered by a hold must not be deleted, even if their normal retention period has expired, until the legal team releases the hold in writing.\n\nReview. The compliance team reviews this policy every year and publishes changes to all staff.",
-          },
-          {
-            name: "Product FAQ",
-            phrase: "within ten minutes of the request",
-            query: "How quickly does the password reset email arrive?",
-            text: "Frequently Asked Questions\n\nHow do I reset my password? Open the sign in page and choose Forgot password. Enter the email address on your account and we will send a reset link. The email arrives within ten minutes of the request. If it does not, check your spam folder and confirm the address is correct.\n\nCan I change my username? Usernames are permanent because they appear in shared links. You can change your display name at any time from the profile page.\n\nHow do I invite teammates? Workspace owners can invite people from the Members page. Invitations expire after seven days, and owners can resend them.\n\nWhat happens when I cancel? Your workspace becomes read only at the end of the billing period. You can export all data for thirty days afterwards, then it is permanently removed.\n\nDo you offer discounts? Registered nonprofits and schools receive a reduced rate. Contact support with proof of status and we will apply the discount to your next invoice.\n\nHow do I contact support? Use the chat button in the lower corner of any page. Support is available on weekdays and replies to email within one business day.",
-          },
-          {
-            name: "Research abstract",
-            phrase: "reduced retrieval errors by 18 percent",
-            query: "What did overlapping chunks improve?",
-            text: "Abstract. Retrieval augmented generation depends on how source documents are divided before they are embedded. We study the effect of chunk size and overlap on answer quality across four document collections covering legal, medical, technical and financial text.\n\nMethod. Each collection was split with chunk sizes from two hundred to two thousand characters and overlaps from zero to fifty percent. Questions were written by domain experts and every answer was verified against the source passage.\n\nResults. Very small chunks lost context and produced fragmentary answers, while very large chunks diluted the signal and ranked irrelevant passages highly. Moderate overlap reduced retrieval errors by 18 percent compared with no overlap, because facts that straddled a boundary stayed intact in at least one chunk.\n\nDiscussion. Sentence aware splitting gave a further small gain on narrative text but little on tables. Overlap increases storage and embedding cost, so the best setting balances accuracy against cost.\n\nConclusion. Practitioners should tune chunk size to the length of a typical answer and add overlap sufficient to protect sentence boundaries.",
-          },
-        ];
-        const lab = {
-          text: "",
-          chunks: [],
-          sel: -1,
-          revealed: 0,
-          playing: false,
-          timer: null,
-          hits: new Map(),
-          terms: [],
-          size: 800,
-          overlap: 120,
-          mode: "chars",
-        };
-        const hue = (i) => (i * 47) % 360;
-
-        function labDraw() {
-          const host = $("strip"),
-            n = lab.text.length || 1;
-          host.replaceChildren();
-          const laneEnds = [];
-          lab.chunks.forEach((c) => {
-            let l = laneEnds.findIndex((e) => e <= c.start);
-            if (l < 0) {
-              l = laneEnds.length;
-              laneEnds.push(0);
-            }
-            laneEnds[l] = c.end;
-            c.lane = l;
-          });
-          host.style.setProperty("--lanes", Math.max(1, laneEnds.length));
-          const frag = document.createDocumentFragment();
-          lab.chunks.forEach((c) => {
-            const b = el("button", {
-              class: "seg",
-              type: "button",
-              tabindex: "-1",
-              "data-i": c.i,
-              "aria-label": `Chunk ${c.i + 1}, characters ${c.start} to ${c.end}`,
-            });
-            b.style.left = (c.start / n) * 100 + "%";
-            b.style.width = `max(${((c.end - c.start) / n) * 100}%, 3px)`;
-            b.style.top = c.lane * 18 + "px";
-            b.style.setProperty("--hue", hue(c.i));
-            frag.append(b);
-          });
-          host.append(frag);
-          $("ruler-end").textContent = lab.text.length.toLocaleString();
-          labMarker();
-          labPaint();
-        }
-        function labMarker() {
-          const host = $("strip");
-          let m = host.querySelector(".marker");
-          const phrase = $("lab-phrase").value.trim(),
-            idx = phrase
-              ? lab.text.toLowerCase().indexOf(phrase.toLowerCase())
-              : -1;
-          if (idx < 0) {
-            if (m) m.remove();
-            return;
-          }
-          if (!m) {
-            m = el("div", { class: "marker", "aria-hidden": "true" });
-            host.append(m);
-          }
-          const n = lab.text.length || 1;
-          m.style.left = (idx / n) * 100 + "%";
-          m.style.width = `max(${(phrase.length / n) * 100}%, 4px)`;
-        }
-        function labPaint() {
-          const segs = $("strip").querySelectorAll(".seg");
-          const rovingTarget = lab.sel >= 0 ? lab.sel : 0;
-          segs.forEach((s, i) => {
-            s.classList.toggle("pending", i >= lab.revealed);
-            s.classList.toggle("sel", i === lab.sel);
-            const rank = lab.hits.get(i);
-            s.classList.toggle("hit", rank != null);
-            s.tabIndex = i === rovingTarget ? 0 : -1;
-          });
-          $("lab-counter").textContent = lab.chunks.length
-            ? `${lab.revealed} of ${lab.chunks.length} chunks shown.`
-            : "";
-          $("lab-back").disabled = lab.revealed <= 0;
-          $("lab-step").disabled = lab.revealed >= lab.chunks.length;
-        }
-        function highlight(parent, text, terms) {
-          if (!terms.length) {
-            parent.append(text);
-            return;
-          }
-          const re = new RegExp(`(${terms.map(esc).join("|")})`, "gi");
-          text.split(re).forEach((part, i) => {
-            if (i % 2) parent.append(el("mark", { text: part }));
-            else if (part) parent.append(part);
-          });
-        }
-        function labInspect() {
-          const box = $("inspector");
-          const c = lab.chunks[lab.sel];
-          if (!c) {
-            box.replaceChildren(
-              el("p", {
-                class: "muted",
-                style: "margin:0",
-                text: lab.chunks.length
-                  ? "Select a chunk, or press Play to watch the chunker walk through the text."
-                  : "Add some source text to see chunks.",
-              }),
-            );
-            return;
-          }
-          const prev = lab.chunks[c.i - 1],
-            next = lab.chunks[c.i + 1];
-          const a = prev
-            ? Math.max(0, Math.min(prev.end - c.start, c.end - c.start))
-            : 0;
-          const z = next
-            ? Math.max(0, Math.min(c.end - next.start, c.end - c.start - a))
-            : 0;
-          const body = el("div", { class: "body" });
-          if (a)
-            body.append(
-              el("span", {
-                class: "ov-prev",
-                title: "Shared with previous chunk",
-                text: c.text.slice(0, a),
-              }),
-            );
-          highlight(body, c.text.slice(a, c.text.length - z), lab.terms);
-          if (z)
-            body.append(
-              el("span", {
-                class: "ov-next",
-                title: "Shared with next chunk",
-                text: c.text.slice(c.text.length - z),
-              }),
-            );
-          box.replaceChildren(
-            el(
-              "header",
-              {},
-              el("b", { text: `Chunk ${c.i + 1} of ${lab.chunks.length}` }),
-              el("span", {
-                class: "muted",
-                text: `characters ${c.start}–${c.end} · ${c.text.length} long · ${a} shared before · ${z} shared after`,
-              }),
-            ),
-            body,
-          );
-        }
-        function labSelect(i) {
-          lab.sel = i;
-          if (i >= lab.revealed) lab.revealed = i + 1;
-          labPaint();
-          labInspect();
-        }
-
-        function labRecompute({ keepReveal = false } = {}) {
-          labPause();
-          lab.chunks = chunkText(lab.text, lab.size, lab.overlap, lab.mode);
-          if (!keepReveal) lab.revealed = lab.chunks.length;
-          lab.revealed = Math.min(lab.revealed, lab.chunks.length);
-          if (lab.sel >= lab.chunks.length) lab.sel = -1;
-          const total = lab.chunks.reduce((s, c) => s + c.text.length, 0),
-            n = lab.text.length;
-          $("ls-count").textContent = lab.chunks.length;
-          $("ls-avg").textContent = lab.chunks.length
-            ? Math.round(total / lab.chunks.length)
-            : 0;
-          $("ls-redundancy").textContent = n
-            ? Math.max(0, Math.round((total / n - 1) * 100)) + "%"
-            : "0%";
-          $("ls-length").textContent = n.toLocaleString();
-          labDraw();
-          labInspect();
-          labVerdict();
-          labSearch();
-        }
-        function labRefreshStrip() {
-          if ($("view-lab").hidden) return;
-          labDraw();
-        }
-
-        /* playback */
-        const speedMs = () => 1150 - Number($("lab-speed").value) * 100;
-        function labPause() {
-          lab.playing = false;
-          clearTimeout(lab.timer);
-          lab.timer = null;
-          const b = $("lab-play");
-          if (b) b.textContent = "▶ Play";
-        }
-        function labTick() {
-          if (!lab.playing) return;
-          if (lab.revealed >= lab.chunks.length) {
-            labPause();
-            return;
-          }
-          lab.revealed++;
-          lab.sel = lab.revealed - 1;
-          labPaint();
-          labInspect();
-          lab.timer = setTimeout(labTick, speedMs());
-        }
-        $("lab-play").onclick = () => {
-          if (lab.playing) return labPause();
-          if (!lab.chunks.length) return;
-          if (lab.revealed >= lab.chunks.length) {
-            lab.revealed = 0;
-            lab.sel = -1;
-          }
-          lab.playing = true;
-          $("lab-play").textContent = "❚❚ Pause";
-          labTick();
-        };
-        $("lab-step").onclick = () => {
-          labPause();
-          if (lab.revealed < lab.chunks.length) {
-            lab.revealed++;
-            lab.sel = lab.revealed - 1;
-            labPaint();
-            labInspect();
-          }
-        };
-        $("lab-back").onclick = () => {
-          labPause();
-          if (lab.revealed > 0) {
-            lab.revealed--;
-            lab.sel = lab.revealed - 1;
-            labPaint();
-            labInspect();
-          }
-        };
-        $("lab-reset").onclick = () => {
-          labPause();
-          lab.revealed = 0;
-          lab.sel = -1;
-          labPaint();
-          labInspect();
-        };
-        $("lab-speed").oninput = () => {
-          if (lab.playing) {
-            clearTimeout(lab.timer);
-            lab.timer = setTimeout(labTick, speedMs());
-          }
-        };
-
-        /* strip interaction */
-        const strip = $("strip");
-        const readout = (i) => {
-          const c = lab.chunks[i];
-          if (c)
-            $("strip-readout").textContent =
-              `Chunk ${i + 1}: characters ${c.start}–${c.end} (${c.text.length} long). Click to inspect.`;
-        };
-        strip.addEventListener("click", (e) => {
-          const b = e.target.closest(".seg");
-          if (b) labSelect(+b.dataset.i);
-        });
-        strip.addEventListener("mouseover", (e) => {
-          const b = e.target.closest(".seg");
-          if (b) readout(+b.dataset.i);
-        });
-        strip.addEventListener("focusin", (e) => {
-          const b = e.target.closest(".seg");
-          if (b) readout(+b.dataset.i);
-        });
-        strip.addEventListener("keydown", (e) => {
-          const b = e.target.closest(".seg");
-          if (!b) return;
-          let j = +b.dataset.i;
-          if (e.key === "ArrowRight" || e.key === "ArrowDown") j++;
-          else if (e.key === "ArrowLeft" || e.key === "ArrowUp") j--;
-          else if (e.key === "Home") j = 0;
-          else if (e.key === "End") j = lab.chunks.length - 1;
-          else return;
-          e.preventDefault();
-          j = Math.max(0, Math.min(lab.chunks.length - 1, j));
-          labSelect(j);
-          const t = strip.querySelector(`.seg[data-i="${j}"]`);
-          if (t) t.focus();
-        });
-
-        /* controls */
-        const maxOverlap = (size) => Math.floor((size * 0.9) / 10) * 10;
-        function syncLabSliders() {
-          $("lab-size").value = lab.size;
-          $("lab-size-out").textContent = lab.size;
-          $("lab-overlap").max = maxOverlap(lab.size);
-          $("lab-overlap").value = lab.overlap;
-          $("lab-overlap-out").textContent = lab.overlap;
-          $("lab-mode").value = lab.mode;
-        }
-        $("lab-size").oninput = (e) => {
-          lab.size = +e.target.value;
-          lab.overlap = Math.min(lab.overlap, maxOverlap(lab.size));
-          syncLabSliders();
-          labRecompute();
-        };
-        $("lab-overlap").oninput = (e) => {
-          lab.overlap = +e.target.value;
-          syncLabSliders();
-          labRecompute();
-        };
-        $("lab-mode").onchange = (e) => {
-          lab.mode = e.target.value;
-          labRecompute();
-        };
-        $("lab-apply").onclick = () => {
-          settings.chunkSize = lab.size;
-          settings.overlap = lab.overlap;
-          store.set("rag-settings", JSON.stringify(settings));
-          fillSettingInputs();
-          toast(
-            `Live pipeline will use chunk size ${lab.size}, overlap ${lab.overlap}`,
-          );
-        };
-
-        /* source text */
-        function setLabText(t, note) {
-          lab.text = t.length > LAB_MAX ? t.slice(0, LAB_MAX) : t;
-          $("lab-text").value = lab.text;
-          $("lab-note").textContent =
-            (t.length > LAB_MAX
-              ? `Using the first ${LAB_MAX.toLocaleString()} of ${t.length.toLocaleString()} characters for responsiveness. `
-              : "") + (note || "");
-          lab.sel = -1;
-          labRecompute();
-        }
-        function applySample(i) {
-          const s = SAMPLES[i];
-          $("lab-phrase").value = s.phrase;
-          $("lab-query").value = s.query;
-          setLabText(s.text);
-        }
-        $("lab-sample").replaceChildren(
-          ...SAMPLES.map((s, i) =>
-            el("option", { value: String(i), text: s.name }),
-          ),
-          el("option", { value: "custom", text: "Custom text", hidden: true }),
-        );
-        $("lab-sample").onchange = (e) => {
-          if (e.target.value !== "custom") applySample(+e.target.value);
-        };
-        $("lab-text").oninput = debounce((e) => {
-          $("lab-sample").value = "custom";
-          setLabText(e.target.value);
-        }, 160);
-        $("lab-load").onclick = () => $("lab-file").click();
-        $("lab-file").onchange = async (e) => {
-          const f = e.target.files[0];
-          e.target.value = "";
-          if (!f) return;
-          if (f.size > 2 * 1024 * 1024)
-            return toast("Text files are limited to 2 MB in the lab", "error");
-          $("lab-sample").value = "custom";
-          setLabText(await f.text(), `Loaded ${f.name}.`);
-        };
-        $("lab-use-extract").onclick = () => {
-          const pages = pipe.outputs[0] && pipe.outputs[0].pages;
-          if (!Array.isArray(pages)) return;
-          const t = pages.map(pageText).join("\n\n").trim();
-          if (!t) return toast("The extracted file has no text", "error");
-          $("lab-sample").value = "custom";
-          $("lab-phrase").value = "";
-          setLabText(t, "Loaded from your sandbox file.");
-        };
-
-        /* boundary check */
-        function intact(chunks, idx, len) {
-          return chunks.some((c) => c.start <= idx && c.end >= idx + len);
-        }
-        function labVerdict() {
-          const v = $("lab-verdict"),
-            phrase = $("lab-phrase").value.trim();
-          labMarker();
-          v.className = "verdict";
-          if (!phrase) {
-            v.replaceChildren(
-              el(
-                "div",
-                {},
-                el("b", { text: "Enter a phrase" }),
-                el("span", {
-                  text: "Type a sentence or fact from the source to test it.",
-                }),
-              ),
-            );
-            return;
-          }
-          const idx = lab.text.toLowerCase().indexOf(phrase.toLowerCase());
-          if (idx < 0) {
-            v.classList.add("bad");
-            v.replaceChildren(
-              ic("alert"),
-              el(
-                "div",
-                {},
-                el("b", { text: "Phrase not found" }),
-                el("span", {
-                  text: "It does not appear in the current source text.",
-                }),
-              ),
-            );
-            return;
-          }
-          const containing = lab.chunks.filter(
-            (c) => c.start <= idx && c.end >= idx + phrase.length,
-          );
-          if (containing.length) {
-            v.classList.add("good");
-            v.replaceChildren(
-              ic("check"),
-              el(
-                "div",
-                {},
-                el("b", { text: "Intact" }),
-                el("span", {
-                  text: `Fully contained in ${containing.length === 1 ? "chunk" : "chunks"} ${containing.map((c) => c.i + 1).join(", ")}.`,
-                }),
-              ),
-            );
-          } else {
-            const touching = lab.chunks
-              .filter((c) => c.start < idx + phrase.length && c.end > idx)
-              .map((c) => c.i + 1);
-            v.classList.add("bad");
-            v.replaceChildren(
-              ic("alert"),
-              el(
-                "div",
-                {},
-                el("b", { text: "Split across a boundary" }),
-                el("span", {
-                  text: `No chunk holds the whole phrase. It is cut between chunks ${touching.join(" and ")}. Try more overlap, a larger chunk size, or sentence-aware splitting.`,
-                }),
-              ),
-            );
-          }
-        }
-        $("lab-phrase").oninput = debounce(labVerdict, 120);
-        $("lab-suggest").onclick = () => {
-          const phrase = $("lab-phrase").value.trim(),
-            idx = phrase
-              ? lab.text.toLowerCase().indexOf(phrase.toLowerCase())
-              : -1;
-          if (idx < 0)
-            return toast(
-              "Enter a phrase that appears in the source first",
-              "error",
-            );
-          for (let ov = 0; ov <= maxOverlap(lab.size); ov += 10) {
-            if (
-              intact(
-                chunkText(lab.text, lab.size, ov, lab.mode),
-                idx,
-                phrase.length,
-              )
-            ) {
-              lab.overlap = ov;
-              syncLabSliders();
-              labRecompute();
-              return toast(
-                ov === 0
-                  ? "No overlap needed at this size"
-                  : `Smallest working overlap: ${ov} characters`,
-              );
-            }
-          }
-          toast(
-            "No overlap keeps it whole at this size. Increase the chunk size.",
-            "error",
-          );
-        };
-
-        /* retrieval test */
-        function labSearch() {
-          lab.hits = new Map();
-          const q = $("lab-query").value.trim(),
-            root = $("lab-results");
-          const k1 = +$("lab-k1").value,
-            b = +$("lab-b").value,
-            topk = +$("lab-topk").value;
-          $("lab-k1-out").textContent = k1.toFixed(1);
-          $("lab-b-out").textContent = b.toFixed(2);
-          $("lab-topk-out").textContent = topk;
-          if (!q || !lab.chunks.length) {
-            lab.terms = [];
-            root.replaceChildren(
-              el("p", {
-                class: "hint",
-                text: "Enter a question to rank the chunks.",
-              }),
-            );
-            labPaint();
-            labInspect();
-            return;
-          }
-          const { terms, scores } = bm25(lab.chunks, q, k1, b);
-          lab.terms = terms;
-          const ranked = scores
-            .map((s, i) => ({ s, i }))
-            .filter((x) => x.s > 0)
-            .sort((a, z) => z.s - a.s)
-            .slice(0, topk);
-          ranked.forEach((r, rank) => lab.hits.set(r.i, rank));
-          if (!ranked.length) {
-            root.replaceChildren(
-              el("p", {
-                class: "hint",
-                text: "No chunk shares a keyword with this question. Embedding search can still match by meaning, which is where it beats keyword ranking.",
-              }),
-            );
-            labPaint();
-            labInspect();
-            return;
-          }
-          const top = ranked[0].s;
-          root.replaceChildren(
-            ...ranked.map((r, rank) => {
-              const c = lab.chunks[r.i],
-                fill = el("i");
-              requestAnimationFrame(() =>
-                requestAnimationFrame(
-                  () => (fill.style.width = (r.s / top) * 100 + "%"),
-                ),
-              );
-              const p = el("p");
-              highlight(
-                p,
-                c.text.length > 260 ? c.text.slice(0, 260) + "…" : c.text,
-                terms,
-              );
-              const art = el(
-                "article",
-                {
-                  class: "result",
-                  style: `--i:${rank};cursor:pointer`,
-                  tabindex: "0",
-                  role: "button",
-                  "aria-label": `Inspect chunk ${c.i + 1}`,
-                },
-                el(
-                  "header",
-                  {},
-                  el("strong", { text: `${rank + 1}. Chunk ${c.i + 1}` }),
-                  el("span", { class: "score", text: r.s.toFixed(3) }),
-                ),
-                el("div", { class: "bar", "aria-hidden": "true" }, fill),
-                p,
-              );
-              art.onclick = () => labSelect(c.i);
-              art.onkeydown = (e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  labSelect(c.i);
-                }
-              };
-              return art;
-            }),
-          );
-          root.prepend(
-            el("p", {
-              class: "hint",
-              style: "margin:12px 0 0",
-              text: `Query terms: ${terms.join(", ") || "none"}`,
-            }),
-          );
-          labPaint();
-          labInspect();
-        }
-        const labSearchDebounced = debounce(labSearch, 120);
-        ["lab-query", "lab-k1", "lab-b", "lab-topk"].forEach(
-          (id) => ($(id).oninput = labSearchDebounced),
-        );
-
-        /* ========================================================================
      Init
      ======================================================================== */
         applyTheme();
         loadSettings();
-        lab.size = Math.min(2000, Math.max(200, settings.chunkSize));
-        lab.overlap = Math.min(settings.overlap, maxOverlap(lab.size));
-        lab.overlap = Math.round(lab.overlap / 10) * 10;
-        syncLabSliders();
-        applySample(0);
-        $("lab-size").value = lab.size;
         showStageView(-1);
         syncPipe();
         showTab(location.hash.slice(1), { push: false });
         loadDocs();
-        window.addEventListener("pagehide", labPause);
       })();
     </script>
   </body>
