@@ -824,8 +824,33 @@
         animation: row-in 0.4s var(--ease);
       }
       .answer-text {
-        white-space: pre-wrap;
         margin: 0;
+      }
+      .answer-text p:first-child,
+      .history-answer p:first-child { margin-top: 0; }
+      .answer-text p:last-child,
+      .history-answer p:last-child { margin-bottom: 0; }
+      .answer-text pre,
+      .history-answer pre {
+        overflow-x: auto;
+        padding: 12px;
+        border-radius: var(--r-sm);
+        background: var(--surface-1);
+      }
+      .answer-text code,
+      .history-answer code {
+        padding: 2px 4px;
+        border-radius: 4px;
+        background: var(--surface-1);
+      }
+      .answer-text pre code,
+      .history-answer pre code { padding: 0; background: transparent; }
+      .answer-text blockquote,
+      .history-answer blockquote {
+        margin-left: 0;
+        padding-left: 12px;
+        border-left: 3px solid var(--accent);
+        color: var(--muted);
       }
       .sources {
         margin: 14px 0 0;
@@ -1949,6 +1974,8 @@
     </dialog>
     <div class="toasts" id="toasts" aria-live="polite"></div>
 
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/dompurify@3.2.6/dist/purify.min.js"></script>
     <script>
       (() => {
         "use strict";
@@ -2495,9 +2522,19 @@
         dropTarget($("drop"), indexFile);
 
         /* Answers (shared by Documents and Sandbox) */
+        function renderMarkdown(root, value) {
+          const text = value || "";
+          if (window.marked && window.DOMPurify) {
+            root.innerHTML = DOMPurify.sanitize(marked.parse(text));
+          } else {
+            root.textContent = text;
+          }
+        }
         function renderAnswer(root, d, { copy = true } = {}) {
+          const answer = el("div", { class: "answer-text" });
+          renderMarkdown(answer, d.answer);
           root.replaceChildren(
-            el("p", { class: "answer-text", text: d.answer || "" }),
+            answer,
           );
           const srcs = (d.sources || []).filter((s) => s && s.chunk);
           if (srcs.length)
@@ -2596,7 +2633,11 @@
                 "article",
                 { class: "history-item", style: `--i:${Math.min(i, 8)}` },
                 el("div", { class: "history-question", text: item.question }),
-                el("div", { class: "history-answer", text: item.answer }),
+                (() => {
+                  const answer = el("div", { class: "history-answer" });
+                  renderMarkdown(answer, item.answer);
+                  return answer;
+                })(),
                 el("time", {
                   text: new Date(item.created_at).toLocaleString(),
                   datetime: item.created_at,
